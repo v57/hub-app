@@ -314,7 +314,9 @@ final class LocalHub {
   }
 
   /// The addresses other devices can dial, each once, Wi-Fi and Ethernet first. An address two interfaces share
-  /// (cellular's 192.0.0.x on an iPhone) was listed twice.
+  /// (cellular's 192.0.0.x on an iPhone) was listed twice. Cellular's own are left out: the carrier's (pdp_ip*,
+  /// often 100.64.0.0/10 behind its NAT) and 192.0.0.0/29, the address iOS translates IPv4 through on IPv6-only
+  /// networks. No other device dials them, and the carrier's showed on screen.
   nonisolated static func reachableAddresses(_ interfaces: [(name: String, address: String)]) -> [String] {
     func rank(_ name: String) -> Int {
       // Wi-Fi and Ethernet: en* on Apple platforms, en*, eth* and wl* on Linux
@@ -324,11 +326,17 @@ final class LocalHub {
     }
     var seen = Set<String>()
     return interfaces
-      // Link-local addresses aren't reachable from other devices
-      .filter { !$0.address.hasPrefix("169.254.") }
+      // Link-local addresses aren't reachable from other devices, nor are cellular's
+      .filter { !$0.address.hasPrefix("169.254.") && !$0.name.hasPrefix("pdp_ip") && !isIPv4Translation($0.address) }
       .sorted { rank($0.name) < rank($1.name) }
       .map(\.address)
       .filter { seen.insert($0).inserted }
+  }
+
+  /// 192.0.0.0/29 (RFC 7335): the IPv4 address of the translator on an IPv6-only network (464XLAT)
+  nonisolated static func isIPv4Translation(_ address: String) -> Bool {
+    let parts = address.split(separator: ".").compactMap { Int($0) }
+    return parts.count == 4 && parts[0] == 192 && parts[1] == 0 && parts[2] == 0 && parts[3] < 8
   }
 }
 #endif

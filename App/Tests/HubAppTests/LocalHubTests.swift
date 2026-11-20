@@ -14,7 +14,15 @@ final class LocalHubTests: XCTestCase {
       ("pdp_ip0", "192.0.0.6"), ("en0", "192.168.1.20"), ("pdp_ip1", "192.0.0.6"), ("bridge100", "172.20.10.1"),
       ("en2", "169.254.10.4"), ("en1", "192.168.1.20"),
     ])
-    XCTAssertEqual(addresses, ["192.168.1.20", "172.20.10.1", "192.0.0.6"])
+    XCTAssertEqual(addresses, ["192.168.1.20", "172.20.10.1"])
+  }
+
+  /// The carrier's address and the IPv4 translator's on an iPhone on cellular aren't listed; a VPN's stay
+  func testLeavesOutCellularAddresses() {
+    let addresses = LocalHub.reachableAddresses([
+      ("en0", "192.168.1.18"), ("pdp_ip0", "100.80.139.230"), ("ipsec0", "192.0.0.6"), ("utun4", "100.96.0.3"),
+    ])
+    XCTAssertEqual(addresses, ["192.168.1.18", "100.96.0.3"])
   }
 
   /// iOS takes the listener while Hub is suspended: once back in front, the hub starts again by itself
