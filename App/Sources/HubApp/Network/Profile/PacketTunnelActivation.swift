@@ -125,10 +125,20 @@ extension PacketTunnelController {
   /// No resource peer, gateway route, forwarding, or NAT is enabled. Later
   /// resource or gateway selection may replace this base profile with a
   /// purpose-bound peer configuration.
-  func authorizeAndInstallLocalHub(hub: Hub) async throws {
+  ///
+  /// `unreachable`: the error once the hub hasn't answered the registration in 30 seconds. Only the registration is
+  /// bounded: the install after it waits on the VPN prompt, which the person may take a while to answer, and a
+  /// refusal there must not read as the hub not answering
+  func authorizeAndInstallLocalHub(hub: Hub, unreachable: (@Sendable () -> Error)? = nil) async throws {
     print("authorizeAndInstallLocalHub")
     let wireGuardKey = try HubNetworkWireGuardKeyStore().publicKeyBase64()
-    let registration = try await registerLocalMembership(hub: hub, wireGuardKey: wireGuardKey)
+    let registration = if let unreachable {
+      try await bounded(.seconds(30), timedOut: unreachable) { [self] in
+        try await registerLocalMembership(hub: hub, wireGuardKey: wireGuardKey)
+      }
+    } else {
+      try await registerLocalMembership(hub: hub, wireGuardKey: wireGuardKey)
+    }
     let nodeEndpoint = HubService.Group.HubNetworkNodeEndpointStore.shared.current()
     let controlPlaneIPv4 = HubNetworkNodeEndpoint.ipv4Host(from: nodeEndpoint)
       .map { [$0] } ?? []

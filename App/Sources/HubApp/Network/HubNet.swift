@@ -290,9 +290,7 @@ final class HubNet {
         let name = hub.settings.name
         let unreachable: @Sendable () -> Error = { HubNetError.hubUnreachable(name) }
         if await tunnel.status == .notInstalled {
-          try await bounded(.seconds(30), timedOut: unreachable) { [hub] in
-            try await tunnel.authorizeAndInstallLocalHub(hub: hub)
-          }
+          try await tunnel.authorizeAndInstallLocalHub(hub: hub, unreachable: unreachable)
         } else {
           // The same one-at-a-time registration a reconnect and the agent use
           try await bounded(.seconds(30), timedOut: unreachable) { [weak self] in
@@ -1238,6 +1236,8 @@ enum HubNetError: LocalizedError, Equatable {
   case hubUnreachable(String)
   /// What the hub-net agent can't do yet (using another device's internet)
   case unavailableThroughAgent
+  /// The person chose Don't Allow when iOS or macOS asked to add the VPN configuration
+  case vpnNotAllowed
 
   var errorDescription: String? {
     switch self {
@@ -1259,6 +1259,8 @@ enum HubNetError: LocalizedError, Equatable {
       "\(name) didn’t answer, so Hub Network couldn’t turn on. Check that it’s running and reachable, then try again."
     case .unavailableThroughAgent:
       "Using another device’s internet isn’t available through the hub-net service yet."
+    case .vpnNotAllowed:
+      "Hub Network needs the VPN configuration to connect your devices. Turn it on again and choose Allow."
     }
   }
 }

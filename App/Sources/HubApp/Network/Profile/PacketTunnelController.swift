@@ -55,6 +55,11 @@ final class PacketTunnelController: PacketTunnelControlling {
       }
     } catch {
       if let previous { try? store.save(previous) } else { try? store.remove() }
+      // Don't Allow on the VPN prompt comes back as a failed write ("permission denied")
+      let error = error as NSError
+      if error.domain == NEVPNErrorDomain, error.code == NEVPNError.configurationReadWriteFailed.rawValue {
+        throw HubNetError.vpnNotAllowed
+      }
       throw error
     }
   }
