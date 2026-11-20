@@ -410,6 +410,10 @@ struct NetworkHero: View {
     case .hubOff(let place):
       // An iPhone or iPad runs only the Hub app's hub, and only while Hub is open there
       let device = place.deviceName ?? name
+      // Connected to the Hub app's hub: Hub is open there, so it's Hub Network that's off on that device
+      if hub.isConnected, place.isApp || place.platform == "ios" || place.platform == "ipados" {
+        return String(localized: "Hub is open on \(device), but its Hub Network is off. Turn it on there first: \(device) hosts this network.")
+      }
       switch place.platform {
       case "ios": return String(localized: "It’s on while Hub is open on \(device). Open Hub there: an iPhone pauses its hub soon after Hub leaves the screen.")
       case "ipados": return String(localized: "It’s on while Hub is open on \(device). Open Hub there: an iPad pauses its hub soon after Hub leaves the screen.")

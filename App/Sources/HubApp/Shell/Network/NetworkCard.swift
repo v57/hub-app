@@ -210,6 +210,8 @@ private struct NetworkCardContent: View {
     if facts.hubNetworkOff {
       // An iPhone or iPad runs only the Hub app's hub
       if let machine = facts.hubMachine, machine.platform == "ios" || machine.platform == "ipados" {
+        // Connected: Hub is open there, so it's Hub Network that's off on that device
+        if hub.isConnected { return String(localized: "Turn on Hub Network on \(machine.name) first: it hosts this network.") }
         return String(localized: "Hub Network turns on when Hub is open on \(machine.name).")
       }
       return String(localized: "Hub Network turns on when Hub is open on the Mac that runs \(hub.settings.name).")
