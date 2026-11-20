@@ -49,7 +49,11 @@ struct HubNetworkCard: View {
     // is out of reach until its switch here turns the tunnel on, so without the card nothing could
     if let profile, let hub = list.first(where: { $0.settings.address == profile }) { return hub }
     if let open = Navigator.main.openHub, open.canViewNetwork { return open }
-    return nil
+    // No hub open (the iPhone's sidebar at its root, All Hubs): the chosen hub, else the first that has a network, so
+    // the switch stays where it was instead of going with the last page closed
+    let selected = Hubs.main.selected.flatMap { id in list.first { $0.id == id } }
+    if let selected, selected.canViewNetwork { return selected }
+    return list.first(where: \.canViewNetwork)
   }
 }
 
