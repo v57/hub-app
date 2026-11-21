@@ -14,6 +14,7 @@ import Foundation
 import HubService
 import VaultHub
 import VaultKit
+import Observation
 
 @MainActor
 enum AppVault {
@@ -29,6 +30,35 @@ enum AppVault {
     self.directory = directory
     directory.start()
     for hub in hubs { add(hub) }
+  }
+
+  /// The vault's hubs turned on for this device that the app doesn't list yet, as the app's settings. One turned on
+  /// for this device elsewhere (the Vault app, another of the user's devices) connects through the directory, so the
+  /// app lists it too: Hub never connects to a hub it doesn't show, and its Local Network prompt has a hub to show for.
+  static func unlistedHubs(besides listed: [Hub.Settings]) -> [Hub.Settings] {
+    let vault = Vault.shared
+    guard vault.store != nil else { return [] }
+    let known = Set(listed.compactMap { HubDirectory.normalized($0.address.absoluteString) })
+    return vault.hubs.compactMap { hub in
+      guard hub.connects(on: vault.deviceID), let url = HubDirectory.normalized(hub.url), !known.contains(url),
+            let address = URL(string: url) else { return nil }
+      let keys = (directory ?? HubDirectory(vault: vault)).keyScope(of: hub)?.field
+      // A record saved without a name (an address typed in another app) shows its address, as Connect names one
+      let name = hub.name.trimmingCharacters(in: .whitespaces).isEmpty ? address.name ?? url : hub.name
+      return Hub.Settings(name: name, address: address, keys: keys)
+    }
+  }
+
+  /// Calls `changed` each time the vault's hubs change (one turned on or off for this device, added, removed)
+  static func observeHubs(_ changed: @escaping @MainActor () -> Void) {
+    withObservationTracking {
+      _ = Vault.shared.hubs
+    } onChange: {
+      Task { @MainActor in
+        changed()
+        observeHubs(changed)
+      }
+    }
   }
 
   /// The hub joins the vault's records, turned on for this device, on the same keys as the app: the app and the vault

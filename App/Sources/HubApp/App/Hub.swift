@@ -238,8 +238,22 @@ class Hubs {
     }
 #if canImport(VaultHub)
     AppVault.start(hubs: list.map(\.settings))
+    listVaultHubs()
+    AppVault.observeHubs { Hubs.main.listVaultHubs() }
 #endif
   }
+#if canImport(VaultHub)
+  /// Lists the vault's hubs turned on for this device that the list doesn't have (`AppVault.unlistedHubs`), after the
+  /// app's own, leaving the selection alone
+  func listVaultHubs() {
+    guard Self.persists else { return }
+    let unlisted = AppVault.unlistedHubs(besides: list.map(\.settings))
+    guard !unlisted.isEmpty else { return }
+    list += unlisted.map { Hub(settings: $0) }
+    if selected == nil { selected = list.first?.id }
+    save()
+  }
+#endif
   func select(_ hub: Hub.ID?) {
     selected = hub
   }
