@@ -53,7 +53,14 @@ enum HubReset {
 #if canImport(NetworkExtension) && !os(tvOS)
     await (try? PacketTunnelController())?.stop()
 #endif
-    for hub in Hubs.main.list { hub.client.stop() }
+    for hub in Hubs.main.list {
+      hub.client.stop()
+#if canImport(VaultHub)
+      // Off for this device in the vault too, as Remove does: the record stays for the user's other devices, and
+      // the hub doesn't come back to the list at the next launch
+      AppVault.remove(hub.settings)
+#endif
+    }
     Hubs.main.list = []
     Hubs.main.selected = nil
 #if canImport(ComponentKit)
