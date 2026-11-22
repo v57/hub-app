@@ -275,8 +275,12 @@ final class NetworkLinks {
 #if DEBUG
     guard !HubDemo.isOn else { return }
 #endif
+    // The extension writes its dates as ISO 8601. Read as numbers, the first handshake failed every later look, and a
+    // device marked before it stayed "Can't reach" with the link up
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
     guard let tunnel = try? PacketTunnelController(), let data = try? await tunnel.linkStatus(),
-          let status = try? JSONDecoder().decode(Status.self, from: data) else { return }
+          let status = try? decoder.decode(Status.self, from: data) else { return }
     let now = Date()
     var next = [String: Date]()
     for peer in status.peers {
