@@ -392,15 +392,28 @@ struct NetworkHero: View {
 
   private var message: String {
     let others = devices.filter { !$0.isThisDevice }
-    let reach = String(localized: "\(others.count) devices")
+    let this = KitDevice.nameInSentence
     switch state {
     case .on, .turningOff:
-      if isPhone { return String(localized: "Reach \(name) and \(reach) from this \(KitDevice.nameInSentence), wherever you are.") }
+      // The hub's own device is one of the devices, so the hub isn't named beside them: on the hub's iPad the card said
+      // "reach iPad and 0 devices", and a member would count the hub's device twice
+      guard let only = others.first else {
+        return isPhone
+          ? String(localized: "Add a device, and it reaches this \(this) from anywhere.")
+          : String(localized: "Add a device, and it reaches this \(this) from anywhere. This \(this) reaches it too.")
+      }
+      if others.count == 1 {
+        return isPhone
+          ? String(localized: "Reach \(only.name) from this \(this), wherever you are.")
+          : String(localized: "From this \(this) you can reach \(only.name), wherever you are. It can reach this \(this) too.")
+      }
+      let reach = String(localized: "\(others.count) devices")
+      if isPhone { return String(localized: "Reach \(reach) from this \(this), wherever you are.") }
       if others.count > NetworkMap.namedLimit {
         let online = others.filter { $0.status == .online }.count
-        return String(localized: "From this \(KitDevice.nameInSentence) you can reach \(name) and \(reach), wherever you are. \(online) are online now.")
+        return String(localized: "From this \(this) you can reach \(reach), wherever you are. \(online) are online now.")
       }
-      return String(localized: "From this \(KitDevice.nameInSentence) you can reach \(name) and \(reach), wherever you are. They can reach this \(KitDevice.nameInSentence) too.")
+      return String(localized: "From this \(this) you can reach \(reach), wherever you are. They can reach this \(this) too.")
     case .off:
       return isPhone
         ? String(localized: "Turn it on to reach your other devices from anywhere.")
