@@ -93,7 +93,8 @@ struct AddDeviceSheet: View {
   private var inviteSheet: some View {
     KitSheet(
       title: "Add a Device", meta: purpose == .internet ? "To browse through \(facts.thisName)" : "To \(hub.settings.name)’s network",
-      systemImage: "person.badge.plus", hue: .teal, width: 560
+      // Beside the code, the steps keep the width they had
+      systemImage: "person.badge.plus", hue: .teal, width: idiom == .phone ? 560 : 560 - 180 + Self.codeSide
     ) {
       if offersInternet {
         KitSegmented(selection: $purpose, options: [("Reach My Devices", Purpose.devices), ("Use This Mac’s Internet", Purpose.internet)])
@@ -139,24 +140,36 @@ struct AddDeviceSheet: View {
     .onChange(of: purpose) { copied = false }
   }
 
+  /// The invitation is a long link, so its code is dense: on a phone it takes the sheet's width, elsewhere a square
+  /// of `codeSide`, large enough to scan from across a desk
   @ViewBuilder
   private var code: some View {
-    Group {
-      if let shown {
-        KitQRCode(shown, size: 168)
-      } else if let error {
-        VStack(spacing: 8) {
-          Text(error).kitFont(.caption).foregroundStyle(Hue.red.text).multilineTextAlignment(.center)
-          Button("Try Again") { attempt += 1 }.buttonStyle(.kit).controlSize(.small)
-        }
-        .padding(8)
+    if let shown {
+      if idiom == .phone {
+        KitQRCode(fitting: shown)
       } else {
-        ProgressView().controlSize(.small)
+        KitQRCode(fitting: shown).frame(width: Self.codeSide, height: Self.codeSide)
       }
+    } else {
+      Group {
+        if let error {
+          VStack(spacing: 8) {
+            Text(error).kitFont(.caption).foregroundStyle(Hue.red.text).multilineTextAlignment(.center)
+            Button("Try Again") { attempt += 1 }.buttonStyle(.kit).controlSize(.small)
+          }
+          .padding(8)
+        } else {
+          ProgressView().controlSize(.small)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .aspectRatio(1, contentMode: .fit)
+      .frame(maxWidth: idiom == .phone ? .infinity : Self.codeSide)
+      .background(RoundedRectangle(cornerRadius: KitMetrics.radiusCard).fill(.kitFillSoft))
     }
-    .frame(width: 180, height: 180)
-    .background(RoundedRectangle(cornerRadius: KitMetrics.radiusCard).fill(.kitFillSoft))
   }
+
+  static let codeSide: CGFloat = 440
 
   @ViewBuilder
   private var steps: some View {
