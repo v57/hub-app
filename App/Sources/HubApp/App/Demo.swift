@@ -90,7 +90,7 @@ enum HubDemo {
 
   private static let userNames = ["studio-mac", "hub-launcher", "maya-iphone", "Rafael’s MacBook Air", "Aiko’s iPad", "Ollama Service", "LM Studio", "Files"]
   private static let platforms = ["macos", "linux", "macos", "macos", "linux", "android", "ios", "ipados", "windows", "tvos"]
-  private static let deviceNames = ["Mac Studio", "build-runner", "Dmitry’s MacBook Pro", "MacBook Air", "NAS", "Pixel 9", "Aiko’s iPhone", "Jonas’s iPad Pro", "Rafael’s Dell XPS", "Meeting Room"]
+  private static let deviceNames = ["Mac Studio", "build-runner", "Maya’s MacBook Pro", "MacBook Air", "NAS", "Pixel 9", "Aiko’s iPhone", "Jonas’s iPad Pro", "Rafael’s Dell XPS", "Meeting Room"]
 
   private static func device(_ index: Int, slug: String) -> [String: Any] {
     let name = index < deviceNames.count ? deviceNames[index] : "\(deviceNames[index % deviceNames.count]) \(index / deviceNames.count + 1)"
