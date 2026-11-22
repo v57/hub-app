@@ -1,0 +1,31 @@
+Hub client for your Hub ecosystem
+
+Free and open source. No data is collected. Hub never sends anything to our servers. No AI was used to make it.
+
+- Compress images
+- Compress videos
+- Use on-device translation powered by Apple Intelligence
+- Chat with Apple Intelligence
+- Detect sensitive content in images and videos
+
+Have multiple Apple devices? Let them split the load! Translate 1000 lines of text in seconds across 5 devices!
+
+It's just a start. A lot more capabilities will come soon!
+
+For content makers:
+Use all of your old and new devices to split video/image compression load, translate your captions to multiple languages
+
+For app/website developers:
+Don't need to spend money on processing servers when you have an old iPhone that is still very capable! 
+You have 100 Macs in your office sitting idle most of the time? Just make them work for your server!
+- Add live translation for your server just by leaving a single device on
+- Simplify your moderation by letting your device detect sensitive content uploaded by users
+- Compress images and videos your users upload
+- Set up a basic LLM for your needs
+
+Upgrade to Hub Pro (for free ofc) for following security features:
+- Uses asymmetric key stored in your keychain
+- Create permission groups and assign any connection to them
+- Enable Lockdown Mode to lock your Hub from any unauthorized connection
+
+Join our Discord and let's start building Hub
