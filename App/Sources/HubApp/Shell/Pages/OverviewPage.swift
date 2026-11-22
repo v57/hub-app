@@ -28,7 +28,8 @@ struct OverviewPage: View {
       VStack(alignment: .leading, spacing: KitMetrics.gutter) {
         NeedsYouBanner(updates: launcher.apps.filter(\.updateAvailable))
         stats
-        let widgets = facts.apps.filter { app in
+        // A demo hub runs no services, so their widgets would load forever
+        let widgets = hub.isDemo ? [] : facts.apps.filter { app in
           !homeApps.isHidden(app, in: hub.id) && homeApps.tile(of: app, in: hub.id) != .icon
         }
         if !widgets.isEmpty {
