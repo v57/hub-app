@@ -449,20 +449,32 @@ final class PacketTunnelController: PacketTunnelControlling {
       throw PacketTunnelControllerError.notConnected
     }
     let request = try JSONEncoder().encode(GatewayProviderMessage(command: command))
+    // An extension that stopped answering (one left running overnight on the hub's iPad) never calls back. The hub
+    // client asks for `linkStatus` before every connection attempt, so without a limit it waited forever, Offline
+    // until Hub was relaunched
+    let answer = ProviderAnswer()
     return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
+      answer.wait(continuation)
+      Task {
+        try? await Task.sleep(for: .seconds(Self.providerAnswerTimeout))
+        answer.resume(throwing: PacketTunnelControllerError.bootstrapRuntimeUnavailable)
+      }
       do {
         try session.sendProviderMessage(request) { data in
           guard let data else {
-            continuation.resume(throwing: PacketTunnelControllerError.bootstrapRuntimeUnavailable)
+            answer.resume(throwing: PacketTunnelControllerError.bootstrapRuntimeUnavailable)
             return
           }
-          continuation.resume(returning: data)
+          answer.resume(returning: data)
         }
       } catch {
-        continuation.resume(throwing: error)
+        answer.resume(throwing: error)
       }
     }
   }
+
+  /// Seconds the extension gets to answer a status request
+  static let providerAnswerTimeout: TimeInterval = 4
 
   func startNativeJoin(_ start: PacketTunnelNativeJoinStart) async throws
     -> PacketTunnelNativeJoinStatus {
@@ -849,6 +861,31 @@ final class PacketTunnelController: PacketTunnelControlling {
   }
 }
 #endif
+
+/// The continuation of a provider message, resumed by whichever comes first: the extension's answer or the timeout
+private final class ProviderAnswer: @unchecked Sendable {
+  private let lock = NSLock()
+  private var continuation: CheckedContinuation<Data, Error>?
+
+  func wait(_ continuation: CheckedContinuation<Data, Error>) {
+    lock.withLock { self.continuation = continuation }
+  }
+
+  func resume(returning data: Data) {
+    take()?.resume(returning: data)
+  }
+
+  func resume(throwing error: Error) {
+    take()?.resume(throwing: error)
+  }
+
+  private func take() -> CheckedContinuation<Data, Error>? {
+    lock.withLock {
+      defer { continuation = nil }
+      return continuation
+    }
+  }
+}
 
 enum PacketTunnelControllerError: Error, Equatable {
   case notInstalled

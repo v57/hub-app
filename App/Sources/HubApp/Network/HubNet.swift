@@ -535,6 +535,8 @@ final class HubNet {
   /// `address` and links to the hub's machine. The hub's client tries it when `address` doesn't answer, e.g. on
   /// cellular when `address` is a LAN address.
   static func alternateURLs(for address: URL) async -> [URL] {
+    // The hub this device runs has no other way in, and its own client shouldn't depend on the extension answering
+    guard !isLoopback(address) else { return [] }
     guard let tunnel = try? PacketTunnelController(),
           let profile = try? tunnel.installedConfiguration(), profile.hubURL == address else { return [] }
     let status: LinkedMachines
@@ -552,6 +554,12 @@ final class HubNet {
       if components.port == nil { components.port = 1997 }
       return components.url
     }
+  }
+
+  /// `ws://127.0.0.1:1997`, `ws://localhost:1997`, `ws://[::1]:1997`: a hub on this device
+  nonisolated static func isLoopback(_ address: URL) -> Bool {
+    guard let host = address.host?.lowercased() else { return false }
+    return host == "localhost" || host == "::1" || host == "[::1]" || host.hasPrefix("127.")
   }
 
   private struct LinkedMachines: Decodable {
