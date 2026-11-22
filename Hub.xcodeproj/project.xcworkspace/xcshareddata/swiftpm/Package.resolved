@@ -7,7 +7,7 @@
       "location" : "https://github.com/v57/ChannelSwift.git",
       "state" : {
         "branch" : "main",
-        "revision" : "cbc8f108e6d0de1e7cf866a4a9dff099e1868f37"
+        "revision" : "9d062241f7d4311490a6ece2ea6a458b6ee86828"
       }
     },
     {
@@ -16,7 +16,7 @@
       "location" : "https://github.com/v57/Component.git",
       "state" : {
         "branch" : "main",
-        "revision" : "f45a518c92b0866c9ea3ef79da34fa7575197b55"
+        "revision" : "4b882d4a127e3fc8580ef486d543bf9363fc40e7"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/v57/HubService.git",
       "state" : {
         "branch" : "main",
-        "revision" : "4cb8f0aa9e9554c509e8320830cd15cca57c604a"
+        "revision" : "85743b4a015071fd722340e2c68277e8c21a4f14"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "https://github.com/v57/Platform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "e89d8c1a57376d310546e006d2cc18947576d977"
+        "revision" : "bafe36f4a0694af4a0649cafa8063a00819cf214"
       }
     },
     {
@@ -61,7 +61,7 @@
       "location" : "https://github.com/v57/Vault.git",
       "state" : {
         "branch" : "main",
-        "revision" : "f41ad026e1f6f3b795cac56991d3e1805fee6033"
+        "revision" : "8f51bcc62e04a71c7a370cf807c9a7728153bf38"
       }
     }
   ],
