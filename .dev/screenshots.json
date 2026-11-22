@@ -1,0 +1,70 @@
+{
+  "build": {
+    "scheme": "Hub",
+    "project": "Hub.xcodeproj"
+  },
+  "appearances": [
+    "light",
+    "dark"
+  ],
+  "ios": {
+    "devices": [
+      "iPhone 18 Pro Max",
+      "iPad Pro 13-inch (M5)"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "01-network",
+      "arguments": [
+        "--demo",
+        "--open",
+        "Home/network"
+      ],
+      "delay": 2,
+      "caption": "Reach your devices from anywhere"
+    },
+    {
+      "id": "02-invite",
+      "arguments": [
+        "--demo",
+        "--open",
+        "Home/network",
+        "--net-sheet",
+        "add"
+      ],
+      "delay": 4,
+      "caption": "Invite a device with a QR code"
+    },
+    {
+      "id": "03-overview",
+      "arguments": [
+        "--demo",
+        "--open",
+        "Home"
+      ],
+      "delay": 6,
+      "caption": "Your own hub for every device you have"
+    },
+    {
+      "id": "04-devices",
+      "arguments": [
+        "--demo",
+        "--open",
+        "Home/devices"
+      ],
+      "delay": 2,
+      "caption": "Mac, Linux, Windows and Android in one list"
+    },
+    {
+      "id": "05-connections",
+      "arguments": [
+        "--demo",
+        "--open",
+        "Home/connections"
+      ],
+      "delay": 2,
+      "caption": "See who's connected and what they can use"
+    }
+  ]
+}
