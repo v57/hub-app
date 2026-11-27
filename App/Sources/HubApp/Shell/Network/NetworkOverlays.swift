@@ -490,7 +490,9 @@ struct ShareAppSheet: View {
     }
     .kitSheetDismissDisabled(busy)
     // The keyboard covers the sheet's bottom, where Who can use it and the footer are: scrolling puts it away
-    .scrollDismissesKeyboard(.immediately)
+    #if !os(visionOS)
+      .scrollDismissesKeyboard(.immediately)
+    #endif
     .onChange(of: choice) { _, choice in
       if choice == .another { focused = .name }
     }
