@@ -29,6 +29,87 @@
       "platform" : "ios",
       "releaseStep" : "appstore",
       "runner" : "mac"
+    },
+    {
+      "id" : "check-macos",
+      "kind" : "release",
+      "name" : "Check · macOS",
+      "parallel" : false,
+      "platform" : "macos",
+      "releaseStep" : "check",
+      "runner" : "mac"
+    },
+    {
+      "id" : "archive-macos",
+      "kind" : "release",
+      "name" : "Archive · macOS",
+      "parallel" : false,
+      "platform" : "macos",
+      "releaseStep" : "archive",
+      "runner" : "mac"
+    },
+    {
+      "id" : "appstore-macos",
+      "kind" : "release",
+      "name" : "App Store Connect · macOS",
+      "parallel" : false,
+      "platform" : "macos",
+      "releaseStep" : "appstore",
+      "runner" : "mac"
+    },
+    {
+      "id" : "check-tvos",
+      "kind" : "release",
+      "name" : "Check · tvOS",
+      "parallel" : false,
+      "platform" : "tvos",
+      "releaseStep" : "check",
+      "runner" : "mac"
+    },
+    {
+      "id" : "archive-tvos",
+      "kind" : "release",
+      "name" : "Archive · tvOS",
+      "parallel" : false,
+      "platform" : "tvos",
+      "releaseStep" : "archive",
+      "runner" : "mac"
+    },
+    {
+      "id" : "appstore-tvos",
+      "kind" : "release",
+      "name" : "App Store Connect · tvOS",
+      "parallel" : false,
+      "platform" : "tvos",
+      "releaseStep" : "appstore",
+      "runner" : "mac"
+    },
+    {
+      "id" : "check-visionos",
+      "kind" : "release",
+      "name" : "Check · visionOS",
+      "parallel" : false,
+      "platform" : "visionos",
+      "releaseStep" : "check",
+      "runner" : "mac"
+    },
+    {
+      "id" : "archive-visionos",
+      "kind" : "release",
+      "name" : "Archive · visionOS",
+      "parallel" : false,
+      "platform" : "visionos",
+      "releaseStep" : "archive",
+      "runner" : "mac"
+    },
+    {
+      "id" : "appstore-visionos",
+      "kind" : "release",
+      "name" : "App Store Connect · visionOS",
+      "parallel" : false,
+      "platform" : "visionos",
+      "releaseStep" : "appstore",
+      "runner" : "mac"
     }
   ],
   "trigger" : {}
