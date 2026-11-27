@@ -51,7 +51,13 @@ final class LocalHub {
 #endif
 
   init() {
+#if DEBUG
+    // The demo runs no hub of its own: a Debug build shares the app's defaults, so the user's hub started, and this
+    // Mac's name showed among the demo's hubs in the App Store screenshots
+    isEnabled = !HubDemo.isOn && UserDefaults.standard.bool(forKey: "localHub.enabled")
+#else
     isEnabled = UserDefaults.standard.bool(forKey: "localHub.enabled")
+#endif
     let stored = UserDefaults.standard.integer(forKey: "localHub.port")
     port = (1...65535).contains(stored) ? UInt16(stored) : 1997
   }
