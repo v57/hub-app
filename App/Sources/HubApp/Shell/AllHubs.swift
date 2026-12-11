@@ -117,7 +117,9 @@ struct HubCard: View {
   @Environment(\.kitWindowIsActive) private var windowIsActive
 
   private var widgets: [(AppHeader, WidgetSize)] {
-    facts.apps.compactMap { app in
+    // A demo hub runs no services, so their widgets would load forever (as on its Overview)
+    guard !hub.isDemo else { return [] }
+    return facts.apps.compactMap { app in
       guard !homeApps.isHidden(app, in: hub.id), case .widget(let size) = homeApps.tile(of: app, in: hub.id) else { return nil }
       return (app, size)
     }
