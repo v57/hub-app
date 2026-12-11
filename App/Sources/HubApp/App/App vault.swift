@@ -23,6 +23,11 @@ enum AppVault {
   /// Starts iCloud sync of the vault and the Hub directory, and turns the app's hubs on for this device
   static func start(hubs: [Hub.Settings]) {
     guard directory == nil else { return }
+#if DEBUG
+    // A showcase run (`--demo-keys`) leaves the vault alone: its directory joined each hub as a device of its own,
+    // named after this Mac
+    guard DemoKeys.folder == nil else { return }
+#endif
     let vault = Vault.shared
     guard vault.store != nil else { return }
     vault.startSync()
