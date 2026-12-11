@@ -22,6 +22,12 @@ extension DeviceIdentity {
   /// app's approvals and Hub Network address. Without a key of its own the app takes the group's and keeps it. Without
   /// the group it keeps its own. `nil` when the Keychain refuses (then the app connects without a device).
   @MainActor static let app: DeviceIdentity? = {
+#if DEBUG
+    if let folder = DemoKeys.folder {
+      guard let key = try? DeviceKey.file(folder.appendingPathComponent("device.key")) else { return nil }
+      return DeviceIdentity(key: key, name: AppDevice.name, platform: AppDevice.platform)
+    }
+#endif
     let accessGroup = (Bundle.main.object(forInfoDictionaryKey: "HubKeychainAccessGroup") as? String).flatMap { $0.isEmpty ? nil : $0 }
     var key: DeviceKey?
 #if canImport(VaultHub) && canImport(Security)
@@ -71,7 +77,12 @@ extension DeviceIdentity {
 @MainActor
 enum AppDevice {
   /// Device model plus the owner's choice of name where the system shares it
-  static var name: String { SystemInfo.deviceName }
+  static var name: String {
+#if DEBUG
+    if DemoKeys.folder != nil { return DemoKeys.deviceName }
+#endif
+    return SystemInfo.deviceName
+  }
 
   static var platform: String {
 #if os(macOS) || targetEnvironment(macCatalyst)

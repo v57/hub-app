@@ -13,6 +13,9 @@ extension KeyChain {
   /// The app's service key: what hubs know this app by. Reset Data keeps it.
   static let identityService = "dev.v57.Hub.identity.v1"
   static let main: KeyChain = {
+#if DEBUG
+    if let folder = DemoKeys.folder { return .file(folder.appendingPathComponent("identity.key")) }
+#endif
     let accessGroup = Bundle.main.object(forInfoDictionaryKey: "HubKeychainAccessGroup") as? String
     return try! KeyChain(keychain: .init(
       service: identityService,
