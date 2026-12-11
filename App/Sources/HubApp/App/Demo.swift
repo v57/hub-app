@@ -32,7 +32,7 @@ enum HubDemo {
       ], devices: 4),
       hub("Office", services: 42, role: "admins", apps: [app("Office", nil), app("Storage", "cylinder")], devices: 212),
       hub("Loop", services: 32, role: "owners", apps: [app("Loop Ops", nil), app("Loop Admin", nil)], devices: 3),
-      hub("Vijo Hub", services: 0, role: nil, reach: .connecting),
+      hub("Workshop", services: 0, role: nil, reach: .connecting),
       hub("Frankfurt", services: 4, role: "family", apps: [app("Files", "folder"), app("Photos", "photo")], devices: 2),
       hub("Parents", services: 1, role: "family", security: 1, apps: [app("Photos", "photo")], devices: 1),
       hub("Garage Pi", services: 0, role: nil, reach: .offline),
