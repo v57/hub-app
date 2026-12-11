@@ -123,6 +123,16 @@ public struct HubApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate {
   private var wake: Task<Void, Never>?
 
+  func applicationWillFinishLaunching(_ notification: Notification) {
+#if DEBUG
+    // A showcase run (`--demo-keys`) launched with `-AppleInterfaceStyle Dark` is dark whatever the system's appearance
+    // is (the argument alone no longer changes an app's appearance), so recordings look the same at any time of day.
+    if DemoKeys.folder != nil, UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" {
+      NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+#endif
+  }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
     wake = Task { @MainActor in
       for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification) {
