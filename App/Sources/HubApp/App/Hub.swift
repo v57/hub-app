@@ -76,6 +76,8 @@ extension KeyChain {
     // Every frame on stdout, invitation and pairing codes included: Debug builds only (security audit L34).
     #if DEBUG
       client.debugNetwork = true
+      // A showcase run (`--demo-keys`): the profile names the demo's device, not this Mac (HubService's default)
+      if DemoKeys.folder != nil { client.profile.name = AppDevice.name }
     #endif
     if let device {
       client.report(description: { await AppDevice.description(device: device.key) }, data: AppDevice.data)
