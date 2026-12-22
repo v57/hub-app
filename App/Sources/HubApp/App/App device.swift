@@ -45,6 +45,10 @@ extension DeviceIdentity {
 #elseif os(Android)
     // Sealed by the Android Keystore (SwiftUI's SecretService); no other app on the device shares it
     guard let key = key ?? (try? DeviceKey.keychain()) else { return nil }
+#if canImport(VaultHub)
+    // The vault's sync connects to hubs as this device too: with a key of its own, every hub would ask about it twice
+    if let seed = try? HubKey(keyFile: key.keyChain.keyFile).seed { _ = try? HubKeyStore.shareDeviceKey(seed) }
+#endif
 #else
     // No keychain: the device key file Hub's launcher and services on this machine use (~/.hub/device.key)
     guard let key = key ?? (try? DeviceKey.file()) else { return nil }
