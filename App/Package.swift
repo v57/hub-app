@@ -22,7 +22,7 @@ func v57(_ name: String) -> Package.Dependency {
 }
 
 /// The vault isn't built for tvOS and visionOS (the code checks `canImport(VaultHub)`).
-let vault = TargetDependencyCondition.when(platforms: [.macOS, .iOS, .linux, .windows])
+let vault = TargetDependencyCondition.when(platforms: [.macOS, .iOS, .linux, .windows, .android])
 /// The switch that turns iCloud off, on the devices that have iCloud (the code checks `canImport(VaultUI)`).
 let iCloud = TargetDependencyCondition.when(platforms: [.macOS, .iOS])
 /// The security camera, on the devices that have cameras (the code checks `canImport(PlatformCamera)`).
@@ -75,7 +75,7 @@ let package = Package(
   ]
 )
 
-#if os(Linux) || os(Windows)
+#if os(Linux) || os(Windows) || V57_ANDROID
 // Off Apple platforms SwiftUI, CryptoKit and the APIs Apple's SDK adds are v57/SwiftUI's. Only here: on Apple
 // platforms the app uses Apple's SwiftUI, and v57/SwiftUI (with its swift-syntax) stays out of the package graph Xcode
 // resolves. Never SwiftUI's Network stand-in: it makes canImport(Network) true in ChannelSwift and HubService.
@@ -99,8 +99,14 @@ for target in package.targets where target.name == "HubApp" {
   target.swiftSettings = appSettings
 }
 // The entry point, Sources/Hub/HubMain.swift, which the Xcode project builds on Apple platforms.
-package.targets.append(
-  .executableTarget(
-    name: "Hub", dependencies: ["HubApp", .product(name: "SwiftUI", package: "SwiftUI")], swiftSettings: appSettings))
+let entryDependencies: [Target.Dependency] = ["HubApp", .product(name: "SwiftUI", package: "SwiftUI")]
+#if V57_ANDROID
+// On Android the app is a shared library the Kotlin host loads (v57/SwiftUI's Android/scripts/build-app --package-path
+// <this folder> --product HubAndroid).
+package.targets.append(.target(name: "Hub", dependencies: entryDependencies, swiftSettings: appSettings))
+package.products.append(.library(name: "HubAndroid", type: .dynamic, targets: ["Hub"]))
+#else
+package.targets.append(.executableTarget(name: "Hub", dependencies: entryDependencies, swiftSettings: appSettings))
 package.products.append(.executable(name: "Hub", targets: ["Hub"]))
+#endif
 #endif

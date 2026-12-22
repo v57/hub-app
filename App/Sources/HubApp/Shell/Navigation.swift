@@ -9,7 +9,7 @@
 import SwiftUI
 import HubService
 import ComponentKit
-#if DEBUG
+#if DEBUG && canImport(notify)
 import notify
 #endif
 
@@ -151,12 +151,14 @@ final class Navigator {
   /// pages (`DevicePage` in order), 100 × (hub index + 1) + `HubPage` index a hub's page (101 the first hub's
   /// Services).
   private static func listenForOpenRequests() {
+#if canImport(notify)
     var token: Int32 = 0
     notify_register_dispatch("dev.v57.hub.debug.open", &token, .main) { token in
       var state: UInt64 = 0
       notify_get_state(token, &state)
       MainActor.assumeIsolated { Navigator.main.route = route(state: Int(state)) }
     }
+#endif
   }
   private static func route(state: Int) -> Route {
     let devicePages: [DevicePage] = [.localHub, .sharedServices, .farm, .settings, .storage]

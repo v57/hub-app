@@ -42,6 +42,9 @@ extension DeviceIdentity {
 #endif
 #if canImport(Security)
     guard let key = key ?? (try? DeviceKey.keychain(accessGroup: accessGroup)) else { return nil }
+#elseif os(Android)
+    // Sealed by the Android Keystore (SwiftUI's SecretService); no other app on the device shares it
+    guard let key = key ?? (try? DeviceKey.keychain()) else { return nil }
 #else
     // No keychain: the device key file Hub's launcher and services on this machine use (~/.hub/device.key)
     guard let key = key ?? (try? DeviceKey.file()) else { return nil }

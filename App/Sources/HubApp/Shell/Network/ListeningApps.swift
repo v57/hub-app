@@ -47,8 +47,8 @@ enum ListeningApps {
 
   /// A non-blocking connect to this Mac's own address that gives up after 300 ms
   private static func connects(port: Int, ipv6: Bool) -> Bool {
-#if canImport(Darwin)
-    let fd = socket(ipv6 ? AF_INET6 : AF_INET, SOCK_STREAM, IPPROTO_TCP)
+#if canImport(Darwin) || canImport(Android)
+    let fd = socket(ipv6 ? AF_INET6 : AF_INET, SOCK_STREAM, Int32(IPPROTO_TCP))
 #else
     let fd = socket(ipv6 ? AF_INET6 : AF_INET, Int32(SOCK_STREAM.rawValue), Int32(IPPROTO_TCP))
 #endif

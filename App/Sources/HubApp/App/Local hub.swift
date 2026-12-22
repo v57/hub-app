@@ -305,16 +305,22 @@ final class LocalHub {
     var list: UnsafeMutablePointer<ifaddrs>?
     guard getifaddrs(&list) == 0, let first = list else { return [] }
     defer { freeifaddrs(list) }
+#if canImport(Android)
+    // Bionic declares the flags as an enum
+    let up = Int32(IFF_UP.rawValue | IFF_RUNNING.rawValue), loopback = Int32(IFF_LOOPBACK.rawValue)
+#else
+    let up = Int32(IFF_UP) | Int32(IFF_RUNNING), loopback = Int32(IFF_LOOPBACK)
+#endif
     for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
       let interface = pointer.pointee
       let flags = Int32(interface.ifa_flags)
       guard let address = interface.ifa_addr, Int32(address.pointee.sa_family) == AF_INET,
-        flags & Int32(IFF_UP) != 0, flags & Int32(IFF_RUNNING) != 0, flags & Int32(IFF_LOOPBACK) == 0
+        flags & up == up, flags & loopback == 0
       else { continue }
       var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
       let length = socklen_t(MemoryLayout<sockaddr_in>.size)
-      guard getnameinfo(address, length, &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
-      result.append((String(cString: interface.ifa_name), String(cString: host)))
+      guard getnameinfo(address, length, &host, numericCast(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+      result.append((interface.ifa_name.map { String(cString: $0) } ?? "", String(cString: host)))
     }
     return reachableAddresses(result)
   }
@@ -333,10 +339,15 @@ final class LocalHub {
     var seen = Set<String>()
     return interfaces
       // Link-local addresses aren't reachable from other devices, nor are cellular's
-      .filter { !$0.address.hasPrefix("169.254.") && !$0.name.hasPrefix("pdp_ip") && !isIPv4Translation($0.address) }
+      .filter { !$0.address.hasPrefix("169.254.") && !isCellular($0.name) && !isIPv4Translation($0.address) }
       .sorted { rank($0.name) < rank($1.name) }
       .map(\.address)
       .filter { seen.insert($0).inserted }
+  }
+
+  /// Cellular interfaces: pdp_ip* on Apple platforms, rmnet* and ccmni* (MediaTek) on Android
+  private nonisolated static func isCellular(_ name: String) -> Bool {
+    ["pdp_ip", "rmnet", "ccmni"].contains { name.hasPrefix($0) }
   }
 
   /// 192.0.0.0/29 (RFC 7335): the IPv4 address of the translator on an IPv6-only network (464XLAT)

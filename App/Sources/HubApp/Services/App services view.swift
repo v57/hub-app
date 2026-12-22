@@ -98,6 +98,9 @@ extension AppServices {
     static var available: [Service] {
 #if os(macOS)
       allCases.filter { $0 != .sensitiveContent }
+#elseif !canImport(Darwin)
+      // Each runs on an Apple framework (ImageIO, AVFoundation, Translation, Foundation Models)
+      []
 #else
       allCases
 #endif

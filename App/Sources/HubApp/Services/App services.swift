@@ -5,6 +5,7 @@
 //  Created by Linux on 19.07.25.
 //
 
+import Channel
 import Foundation
 import Observation
 #if canImport(AVFoundation)

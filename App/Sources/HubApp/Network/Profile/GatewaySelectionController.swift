@@ -5,6 +5,8 @@ import Network
 #endif
 #if canImport(Darwin)
 import Darwin
+#elseif canImport(Android)
+import Android
 #endif
 
 private struct GatewayGrantRequest: Encodable, Sendable {
@@ -267,9 +269,9 @@ final class GatewaySelectionController {
     var hints = addrinfo()
     hints.ai_flags = AI_ADDRCONFIG
     hints.ai_family = AF_UNSPEC
-#if canImport(Darwin)
+#if canImport(Darwin) || canImport(Android)
     hints.ai_socktype = SOCK_STREAM
-    hints.ai_protocol = IPPROTO_TCP
+    hints.ai_protocol = Int32(IPPROTO_TCP)
 #else
     hints.ai_socktype = Int32(SOCK_STREAM.rawValue)
     hints.ai_protocol = Int32(IPPROTO_TCP)
@@ -285,7 +287,7 @@ final class GatewaySelectionController {
         info.ai_addr,
         info.ai_addrlen,
         &buffer,
-        socklen_t(buffer.count),
+        numericCast(buffer.count),
         nil,
         0,
         NI_NUMERICHOST

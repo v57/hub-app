@@ -135,7 +135,7 @@ final class DevicePorts: @unchecked Sendable {
       guard family == AF_INET || family == AF_INET6 else { continue }
       var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
       let length = socklen_t(family == AF_INET ? MemoryLayout<sockaddr_in>.size : MemoryLayout<sockaddr_in6>.size)
-      if getnameinfo(address, length, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST) == 0,
+      if getnameinfo(address, length, &buffer, numericCast(buffer.count), nil, 0, NI_NUMERICHOST) == 0,
          String(cString: buffer).split(separator: "%").first.map(String.init)?.lowercased() == host {
         return true
       }

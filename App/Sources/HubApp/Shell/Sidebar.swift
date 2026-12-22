@@ -454,9 +454,12 @@ private struct ThisDeviceSection: View {
         LocalHubTrailing()
       }
 #endif
-      SidebarRow(value: Route.device(.sharedServices), "Shared Services", systemImage: "square.and.arrow.up") {
-        let shared = AppServices.Service.sharedCount
-        if shared > 0 { Count(shared) }
+      // None off Apple platforms
+      if !AppServices.Service.available.isEmpty {
+        SidebarRow(value: Route.device(.sharedServices), "Shared Services", systemImage: "square.and.arrow.up") {
+          let shared = AppServices.Service.sharedCount
+          if shared > 0 { Count(shared) }
+        }
       }
 #if canImport(S3ServerSwift)
       SidebarRow(value: Route.device(.storage), "Storage", systemImage: "externaldrive") {
@@ -492,11 +495,13 @@ private struct LocalHubTrailing: View {
 #endif
 
 extension KitDevice {
-  /// This device's symbol: a laptop, an iPad, an iPhone
+  /// This device's symbol: a laptop, an iPad or tablet, an iPhone or phone
   @MainActor static var systemImage: String {
     switch name {
     case "iPhone": "iphone"
     case "iPad": "ipad"
+    case "Phone": "iphone"
+    case "Tablet": "ipad"
     default: "laptopcomputer"
     }
   }

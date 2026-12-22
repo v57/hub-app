@@ -219,7 +219,7 @@ struct LocalHubView: View {
     }
 #else
     KitSection("While Hub Is Open", systemImage: "sun.max", hue: .yellow) {
-      caption("The hub runs while Hub is open. Farm keeps this computer from sleeping.").padding(8)
+      caption("The hub runs while Hub is open. Farm keeps this \(KitDevice.nameInSentence) from sleeping.").padding(8)
     } accessory: {
       Button("Open Farm", systemImage: "tree") { Navigator.main.route = .device(.farm) }
         .buttonStyle(.kit)
