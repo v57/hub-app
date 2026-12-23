@@ -522,6 +522,7 @@ private struct CameraEventsSection: View {
         .controlSize(.small)
     }
     .onChange(of: span) { limit = CameraMoreEventsRow.step }
+    .onChange(of: limit) { for camera in cameras { viewers.viewer(camera).show(events: limit) } }
   }
 
   private var events: [(camera: HubCamera, viewer: CameraViewer, event: CameraEvent)] {

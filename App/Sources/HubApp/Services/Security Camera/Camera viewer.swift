@@ -50,6 +50,7 @@ final class CameraViewer {
   private(set) var info: CameraInfo?
   private(set) var events: [CameraEvent] = []
   private(set) var thumbnails: [String: Data] = [:]
+  @ObservationIgnored private var shownEvents = CameraMoreEventsRow.step
   private(set) var lastFrame: Date?
   /// Frames received since the viewer started
   private(set) var frameCount = 0
@@ -148,9 +149,21 @@ final class CameraViewer {
   func loadEvents() async {
     guard let events = try? await get("events", as: [CameraEvent].self) else { return }
     self.events = events
-    for event in events.prefix(50) where thumbnails[event.id] == nil {
+    await loadThumbnails()
+  }
+
+  /// The pictures of the events a list shows
+  private func loadThumbnails() async {
+    for event in events.prefix(shownEvents) where thumbnails[event.id] == nil {
       if let data = try? await data("events/\(event.id)/thumbnail.jpg") { thumbnails[event.id] = data }
     }
+  }
+
+  /// Shows this many of the newest events: their pictures load too
+  func show(events count: Int) {
+    let isMore = count > shownEvents
+    shownEvents = count
+    if isMore { Task { await loadThumbnails() } }
   }
 
   private func startLive() {

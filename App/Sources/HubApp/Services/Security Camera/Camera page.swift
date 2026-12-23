@@ -199,6 +199,7 @@ struct CameraPage: View {
         CameraMoreEventsRow(count: events.count, limit: $limit)
       }
       .onChange(of: day) { limit = CameraMoreEventsRow.step }
+      .onChange(of: limit) { viewer.show(events: limit) }
       if event == nil, let info = viewer.info {
         KitSection("Camera", meta: info.name, systemImage: viewer.deviceSymbol, hue: .gray) {
           CameraDetailRows(rows: details(info, viewer: viewer))
