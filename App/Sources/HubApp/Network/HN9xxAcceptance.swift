@@ -4,7 +4,7 @@ import AppKit
 #endif
 import Foundation
 import HubService
-#if canImport(Network)
+#if canImport(Network) && canImport(Darwin)
 import Network
 #endif
 import SwiftUI
@@ -352,7 +352,7 @@ enum HN9xxAcceptance {
   }
 
   private static func tcpConnectOK(host: String, port: UInt16) async -> Bool {
-#if canImport(Network)
+#if canImport(Network) && canImport(Darwin)
     let connection = NWConnection(
       to: .hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!),
       using: .tcp

@@ -109,7 +109,7 @@ struct RootView: View {
 #if DEBUG
     // `--net-test`: drives this device's Hub Network and prints each step (NetTest)
     .task {
-#if !os(tvOS) && canImport(Network)
+#if !os(tvOS) && canImport(Network) && canImport(Darwin)
       if NetTest.isRequested { await NetTest.run() }
 #endif
     }

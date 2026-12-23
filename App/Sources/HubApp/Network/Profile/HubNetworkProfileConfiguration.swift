@@ -1,6 +1,6 @@
 import Foundation
 import HubService
-#if canImport(Network)
+#if canImport(Network) && canImport(Darwin)
 import Network
 #endif
 

@@ -9,7 +9,7 @@
 //  `xcrun devicectl device process launch --console --terminate-existing --device <id> dev.v57.Hub --net-test`.
 //
 
-#if DEBUG && !os(tvOS) && canImport(Network)
+#if DEBUG && !os(tvOS) && canImport(Network) && canImport(Darwin)
 import Foundation
 import Network
 

@@ -1,7 +1,7 @@
 import Foundation
 import Channel
 import HubService
-#if canImport(Network)
+#if canImport(Network) && canImport(Darwin)
 import Network
 #endif
 #if canImport(NetworkExtension)
@@ -571,7 +571,7 @@ final class HubNet {
   }
 
   func restoreIfActive() async {
-#if DEBUG && !os(tvOS) && canImport(Network)
+#if DEBUG && !os(tvOS) && canImport(Network) && canImport(Darwin)
     // Its watchers would push this copy's member and link lists into the running app's tunnel, starting from empty
     if NetTest.readsLogsOnly { return }
 #endif
