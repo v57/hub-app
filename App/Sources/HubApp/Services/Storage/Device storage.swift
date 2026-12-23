@@ -15,6 +15,7 @@
 import ComponentKit
 import Foundation
 import HubService
+import PlatformPower
 import S3ServerSwift
 
 @MainActor @Observable
@@ -41,7 +42,11 @@ final class DeviceStorage {
     var port: UInt16 = 0
   }
 
-  private(set) var phase = Phase.off
+  private(set) var phase = Phase.off {
+    didSet { if phase != oldValue { runInBackground() } }
+  }
+  /// Android: it serves while Hub isn't in front
+  @ObservationIgnored private var background: BackgroundRun?
   var settings: Settings {
     didSet {
       guard settings != oldValue else { return }
@@ -162,9 +167,16 @@ final class DeviceStorage {
   private func prepareFolder() throws {
     var folder = Self.folder
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+#if canImport(Darwin)
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     try folder.setResourceValues(values)
+#endif
+  }
+
+  private func runInBackground() {
+    guard phase == .on else { return background = nil }
+    background = BackgroundRun(String(localized: "Sharing storage"), detail: hub?.settings.name ?? "", kind: .server)
   }
 
   private func startServer(_ backend: StorageBackend) async throws {

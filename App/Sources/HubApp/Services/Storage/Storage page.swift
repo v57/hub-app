@@ -62,6 +62,8 @@ struct StoragePage: View {
   private static var runsWhile: String {
 #if os(iOS)
     String(localized: "iOS stops the storage shortly after Hub leaves the screen, and it starts again when you come back. To keep serving, leave Hub open: Farm keeps the screen awake, for example on an old iPhone or iPad on a charger.")
+#elseif os(Android)
+    String(localized: "The storage goes on while Hub isn’t on the screen, with a notification that says so. Closing Hub from the recent apps ends it.")
 #else
     String(localized: "The storage runs while Hub is open. Farm keeps this Mac from sleeping.")
 #endif

@@ -10,6 +10,7 @@ import Foundation
 import HubServer
 import HubService
 import Observation
+import PlatformPower
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -29,7 +30,9 @@ final class LocalHub {
   var port: UInt16 {
     didSet { UserDefaults.standard.set(Int(port), forKey: "localHub.port") }
   }
-  private(set) var status = HubServer.Status()
+  private(set) var status = HubServer.Status() {
+    didSet { if status.state != oldValue.state { runInBackground() } }
+  }
   /// Why it couldn't start, until the next try
   private(set) var error: String?
   /// A pairing code for another device to become an owner too, while shown
@@ -46,6 +49,7 @@ final class LocalHub {
   @ObservationIgnored private var starting: Task<Void, Never>?
   /// Hub has left the screen (iOS suspends it soon after)
   @ObservationIgnored private var isInBackground = false
+  @ObservationIgnored private var background: BackgroundRun?
 #if os(iOS) || os(tvOS) || os(visionOS)
   @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 #endif
@@ -208,6 +212,10 @@ final class LocalHub {
     configuration.owners = [KeyChain.main.publicKey()] + (DeviceIdentity.app.map { [$0.key.publicKey] } ?? [])
     configuration.devicePublicKey = DeviceIdentity.app?.key.publicKey
     configuration.pairsAtStart = false
+#if os(Android)
+    // The agent in this app proves itself there
+    configuration.localAgentEndpoint = HubNetLibrary.agentSocket
+#endif
 #if DEBUG
     configuration.log = { print("[Hub Server]", $0) }
 #else
@@ -263,10 +271,23 @@ final class LocalHub {
 
   // MARK: Background
 
+  /// Android: the hub serves while the app isn't in front, with a notification that says so
+  private func runInBackground() {
+    let detail = networkAddress ?? String(localized: "On port \(status.port ?? port)")
+    if !isRunning {
+      background = nil
+    } else if let background {
+      background.detail = detail
+    } else {
+      background = BackgroundRun(String(localized: "Running a hub"), detail: detail, kind: .server)
+    }
+  }
+
   /// iOS suspends the app soon after it leaves the screen, and the hub with it. This asks for the few minutes iOS
   /// grants to finish what's in flight; Farm keeps the app on screen to serve for longer.
   func enteredBackground() {
-    isInBackground = true
+    // Where it goes on there, it's as good as in front
+    isInBackground = background == nil
 #if os(iOS) || os(tvOS) || os(visionOS)
     guard isRunning, backgroundTask == .invalid else { return }
     backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Hub Server") { [weak self] in

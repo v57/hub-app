@@ -15,6 +15,7 @@
 
 #if DEBUG && canImport(S3ServerSwift)
 import Foundation
+import Channel
 import HubService
 import HubUI
 

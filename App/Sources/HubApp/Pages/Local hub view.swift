@@ -77,7 +77,7 @@ struct LocalHubView: View {
           .onChange(of: portText) {
             if let port = UInt16(portText), port > 0 { hub.port = port }
           }
-#if os(iOS)
+#if os(iOS) || os(Android)
           .keyboardType(.numberPad)
 #endif
           .kitField(mono: true, content: .verbatim)
@@ -212,6 +212,11 @@ struct LocalHubView: View {
         .buttonStyle(.kit)
         .controlSize(.small)
 #endif
+    }
+#elseif os(Android)
+    KitSection("While Hub Runs", systemImage: "sun.max", hue: .yellow) {
+      caption("The hub goes on while Hub isn’t on the screen, with a notification that says so. Closing Hub from the recent apps ends it.")
+        .padding(8)
     }
 #elseif os(tvOS)
     KitSection("While Hub Is Open", systemImage: "sun.max", hue: .yellow) {
