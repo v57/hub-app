@@ -5,10 +5,10 @@
 //  The iPhone or iPad that is the camera: over the app while its cameras run, black (an OLED screen draws nothing)
 //  with its state at a glance (live, watching, the motion level, network, power, heat, where clips go) and Stop. It
 //  turns fully black after 30 s and comes back on a touch. iOS stops the camera when Hub goes to the background, so
-//  this keeps Hub in front with the screen dark.
+//  this keeps Hub in front with the screen dark. On Android the camera goes on in the background too.
 //
 
-#if os(iOS) && canImport(ComponentKit) && canImport(PlatformCamera)
+#if (os(iOS) || os(Android)) && canImport(ComponentKit) && canImport(PlatformCamera)
 import SwiftUI
 import ComponentKit
 import PlatformCamera
@@ -19,6 +19,8 @@ struct CameraScreen: View {
   @State private var lastTouch = Date()
   @State private var showsPreview = false
   @State private var renderer: CameraVideoRenderer?
+  /// On while this shows; the camera's own ends with the camera
+  @State private var awake: SleepAssertion?
 
   private static let blackAfter: Double = 30
 
@@ -40,7 +42,7 @@ struct CameraScreen: View {
     .persistentSystemOverlays(.hidden)
     .onAppear {
       lastTouch = Date()
-      UIApplication.shared.isIdleTimerDisabled = true
+      if awake == nil { awake = SleepAssertion(.displaySleep, reason: "Hub’s security camera is on") }
     }
   }
 
@@ -87,7 +89,7 @@ struct CameraScreen: View {
             : String(localized: "\(Int((battery.level * 100).rounded()))% · on battery"))
         }
         status("mic.slash", String(localized: "Microphone off"))
-        status("thermometer.medium", camera.budget.pressure == .nominal ? String(localized: "Normal temperature") : String(localized: "\(camera.budget.pressure.title) pressure: iOS may slow the camera"))
+        status("thermometer.medium", camera.budget.pressure == .nominal ? String(localized: "Normal temperature") : String(localized: "\(camera.budget.pressure.title) pressure: the \(KitDevice.nameInSentence) may slow the camera"))
         status("externaldrive", camera.settings.storage.target == .hub ? String(localized: "Clips to \(camera.hub?.settings.name ?? String(localized: "the hub"))’s storage") : String(localized: "Clips on this \(KitDevice.nameInSentence)"))
         if let interruption = camera.interruption { status("pause.circle", interruption) }
       }

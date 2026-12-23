@@ -200,7 +200,9 @@ actor CameraRecorder {
     let task = Task { [weak self] in
       var initializations = 0
       var started: Double?
-      for await fragment in fragments {
+      // The engine's segments count from when the camera came on; the clip starts at 0
+      var clipStart: UInt64?
+      for await var fragment in fragments {
         if fragment.kind == .initialization {
           initializations += 1
           // Another picture size: this clip ends here
@@ -208,6 +210,8 @@ actor CameraRecorder {
         } else {
           started = started ?? fragment.time
           if let started, fragment.time - started > Self.maximumClip { break }
+          clipStart = clipStart ?? fragment.decodeTime
+          if let clipStart { fragment = fragment.movedBack(by: clipStart) }
         }
         try? file.write(contentsOf: fragment.data)
         await self?.grew(id, by: fragment.data.count, peak: engine.motion.level)

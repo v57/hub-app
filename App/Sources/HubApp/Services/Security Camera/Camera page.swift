@@ -229,7 +229,7 @@ struct CameraPage: View {
       return [String(localized: "Motion at \(event.start.formatted(date: .omitted, time: .shortened))"), CameraFormat.duration(event.duration), String(localized: "event \(index) of \(events.count)")]
     }
     var parts = [viewer.info?.name ?? viewer.tileLine]
-    if let info = viewer.info { parts.append(String(localized: "\(info.width)×\(info.height) · \(info.fps) fps")) }
+    if let info = viewer.info { parts.append(String(localized: "\("\(info.width)×\(info.height)") · \(info.fps) fps")) }
     if let watching = viewer.info?.viewers, watching > 0 { parts.append(String(localized: "\(watching) watching")) }
     return parts
   }

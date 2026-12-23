@@ -94,7 +94,7 @@ struct CameraSettingsPage: View {
       .padding(.bottom, 24)
     }
     .kitPane(.content)
-    .cameraToolbar(String(localized: "This \(KitDevice.name) as a Camera"), meta: meta, systemImage: KitDevice.name == "Mac" ? "laptopcomputer" : "iphone", hue: .indigo, back: back) {
+    .cameraToolbar(String(localized: "This \(KitDevice.name) as a Camera"), meta: meta, systemImage: KitDevice.systemImage, hue: .indigo, back: back) {
       ToolGroup {
         if isOnHere {
           Button("Turn Off", systemImage: "stop.fill") { Task { await camera.turnOff() } }
@@ -102,7 +102,7 @@ struct CameraSettingsPage: View {
           Button("Turn On", systemImage: "play.fill") { Task { await turnOn() } }
             .disabled(camera.phase == .starting)
         }
-#if os(iOS)
+#if os(iOS) || os(Android)
         if isOnHere {
           Button("Camera Screen", systemImage: "moon") { camera.showsScreen = true }
         }
@@ -145,7 +145,7 @@ struct CameraSettingsPage: View {
 
   private func turnOn() async {
     await camera.turnOn(hub: hub)
-#if os(iOS)
+#if os(iOS) || os(Android)
     if camera.phase == .on { camera.showsScreen = true }
 #endif
   }
@@ -861,14 +861,17 @@ private struct AccessCard: View {
   }
 }
 
+/// The Home app is Apple's: nothing to promise elsewhere.
 private struct AppleHomeCard: View {
   var body: some View {
+    #if canImport(Darwin)
     KitSection("Apple Home", meta: String(localized: "later"), systemImage: "house", hue: .orange) {
       Text("Adding the cameras to the Home app as cameras with motion sensors comes later.")
         .kitFont(.caption).padding(8)
     } accessory: {
       Button("Add to Apple Home…") {}.buttonStyle(.kit).controlSize(.small).disabled(true)
     }
+    #endif
   }
 }
 #endif

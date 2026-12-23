@@ -12,14 +12,12 @@
 //
 
 #if canImport(PlatformCamera)
+import ComponentKit
 import Foundation
 import HubService
 import PlatformCamera
 import PlatformPower
 import PlatformSystem
-#if os(iOS)
-import UIKit
-#endif
 
 @MainActor @Observable
 final class SecurityCamera {
@@ -111,6 +109,8 @@ final class SecurityCamera {
   private let rig = CameraRig()
   private let router = EngineRouter()
   private var awake: SleepAssertion?
+  /// Android: the cameras go on while Hub isn't in front
+  private var background: BackgroundRun?
   private var watch: Task<Void, Never>?
   private var reconnectHandlers = Set<Hub.ID>()
   private var applying = false
@@ -313,6 +313,7 @@ final class SecurityCamera {
       update(setup)
     }
     awake = SleepAssertion(.idleSleep, reason: "Hub’s security camera is on")
+    background = BackgroundRun(String(localized: "Security camera is on"), detail: hub.settings.name, kind: .camera)
     phase = .on
     UserDefaults.standard.set(true, forKey: "camera.on")
     await apply()
@@ -328,6 +329,8 @@ final class SecurityCamera {
     await apply()
     awake?.release()
     awake = nil
+    background?.end()
+    background = nil
   }
 
   /// Runs exactly the cameras that should run now: starts, stops and changes units, then the rig
@@ -522,7 +525,7 @@ final class SecurityCamera {
       name: SystemInfo.deviceName, camera: engine.device.name, width: format.width, height: format.height, fps: format.fps,
       motion: engine.motion, sensitivity: setup.sensitivity, storage: settings.storage.target.rawValue, place: setup.place,
       codec: format.codec.rawValue, bitrate: format.bitrate, viewers: nil, paused: interruption, zone: zone,
-      device: "\(Self.deviceKind) · \(Self.systemName) \(SystemInfo.osVersion)", power: power)
+      device: "\(KitDevice.name) · \(Self.systemName) \(SystemInfo.osVersion)", power: power)
   }
 
   private static var systemName: String {
@@ -530,21 +533,15 @@ final class SecurityCamera {
     "macOS"
 #elseif os(visionOS)
     "visionOS"
+#elseif os(Android)
+    "Android"
 #else
     Self.deviceKind == "iPad" ? "iPadOS" : "iOS"
 #endif
   }
 
-  /// Mac, iPhone or iPad
-  static var deviceKind: String {
-#if os(macOS)
-    "Mac"
-#elseif os(iOS)
-    UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
-#else
-    "device"
-#endif
-  }
+  /// Mac, iPhone or iPad; tablet or phone
+  static var deviceKind: String { KitDevice.nameInSentence }
 
   private func hubStorage(_ hub: Hub) -> CameraHubStorage {
     CameraHubStorage(
@@ -569,10 +566,7 @@ final class SecurityCamera {
       setPublished(unit, false, problem: String(localized: "Turn on Hub Network on this \(Self.deviceKind) so your other devices can reach the camera."))
       return
     }
-    let identity = hub.identity
-    hub.service.network.setAttestationProvider { share, serviceKey, _ in
-      try AppShareAttestation.attest(share, serviceKey: serviceKey, identity: identity)
-    }
+    AppShareAttestation.provide(for: hub)
     if !reconnectHandlers.contains(hub.id) {
       reconnectHandlers.insert(hub.id)
       hub.service.network.onReconnect { [weak self, weak hub] publications in

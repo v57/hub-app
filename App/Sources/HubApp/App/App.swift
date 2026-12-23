@@ -105,8 +105,8 @@ public struct HubApp: App {
       .componentKit(accent: .hubAccent)
 #else
     RootView()
-#if os(iOS) && canImport(PlatformCamera)
-      // The iPhone or iPad that is a camera: its black screen over the app
+#if (os(iOS) || os(Android)) && canImport(PlatformCamera)
+      // The phone or tablet that is a camera: its black screen over the app
       .overlay {
         if SecurityCamera.main.showsScreen, SecurityCamera.main.phase == .on {
           CameraScreen()

@@ -100,7 +100,7 @@ struct CamerasPage: View {
           if cameras.isEmpty {
             EmptyState(
               systemImage: "video", title: "No Cameras on \(hub.settings.name)",
-              message: "Use this \(KitDevice.nameInSentence), or an old iPhone or iPad that stays at home: open Hub on it, go to \(hub.settings.name) › Cameras and turn its camera on."
+              message: "Use this \(KitDevice.nameInSentence), or an old phone or tablet that stays at home: open Hub on it, go to \(hub.settings.name) › Cameras and turn its camera on."
             ) {
               if SecurityCamera.isSupported, !camera.isOn {
                 Button("Use This \(KitDevice.name) as a Camera") { pushed = .settings }.buttonStyle(.kitPrimary)
@@ -161,7 +161,7 @@ struct CamerasPage: View {
   }
 #else
   var body: some View {
-    EmptyState(systemImage: "video", title: "Cameras Aren’t Available Here", message: "Open Cameras on an iPhone, iPad or Mac.")
+    EmptyState(systemImage: "video", title: "Cameras Aren’t Available Here", message: "Open Cameras on a phone, tablet or Mac.")
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .kitPane(.content)
   }
@@ -302,7 +302,7 @@ private struct AddCameraTile: View {
         Text(camera.isOn ? "This \(KitDevice.name) as a Camera" : "Add a Camera").kitFont(.headline)
         Text(camera.isOn
           ? String(localized: "\(camera.orderedUnits.count) cameras on · settings, zones and video")
-          : String(localized: "Use this \(KitDevice.nameInSentence), or an old iPhone or iPad that stays at home."))
+          : String(localized: "Use this \(KitDevice.nameInSentence), or an old phone or tablet that stays at home."))
           .kitFont(.caption).multilineTextAlignment(.center).frame(maxWidth: 260)
       }
       .frame(maxWidth: .infinity, minHeight: 140)
@@ -329,7 +329,7 @@ private struct AddCameraPopover: View {
         Button(camera.isOn && camera.hubID == hub.id ? "Settings…" : "Set Up…") { openSettings() }
           .buttonStyle(.kitPrimary).controlSize(.small)
       }
-      SidebarRow("An iPhone or iPad", subtitle: "Open Hub on it › \(hub.settings.name) › Cameras, and turn its camera on. It has to be on \(hub.settings.name) and Hub Network first.", systemImage: "ipad.and.iphone")
+      SidebarRow("A phone or tablet", subtitle: "Open Hub on it › \(hub.settings.name) › Cameras, and turn its camera on. It has to be on \(hub.settings.name) and Hub Network first.", systemImage: "ipad.and.iphone")
     }
     .frame(width: 440)
     .padding(8)

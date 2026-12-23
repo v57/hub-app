@@ -16,7 +16,9 @@
 
 #if DEBUG && canImport(PlatformCamera)
 import Foundation
+import HubService
 import PlatformCamera
+import PlatformPower
 
 @MainActor
 enum CameraDriver {

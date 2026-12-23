@@ -179,6 +179,7 @@ final class CameraAlerts {
 
   /// Hands the subscriptions to whoever listens: the tunnel, or this app's own listeners
   private func apply() {
+#if os(iOS)
     if Self.listensInTunnel {
       let list = subscriptions.values.sorted { $0.id < $1.id }
       guard list != sentToTunnel else { return }
@@ -190,6 +191,7 @@ final class CameraAlerts {
       }
       return
     }
+#endif
     for (key, listener) in listeners where subscriptions[key] != listener.subscription {
       listener.task.cancel()
       listeners[key] = nil
