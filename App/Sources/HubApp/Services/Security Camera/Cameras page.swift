@@ -502,6 +502,7 @@ private struct CameraEventsSection: View {
   let viewers: CameraViewers
   @Binding var span: EventSpan
   let open: (HubCamera, String) -> Void
+  @State private var limit = CameraMoreEventsRow.step
 
   var body: some View {
     let events = events
@@ -510,15 +511,17 @@ private struct CameraEventsSection: View {
         Text(span == .today ? "Nothing moved today. Clips of motion show up here." : "Nothing moved this week.")
           .kitFont(.caption).padding(8)
       }
-      ForEach(events, id: \.event.id) { item in
+      ForEach(events.prefix(limit), id: \.event.id) { item in
         CameraEventRow(event: item.event, thumbnail: item.viewer.thumbnails[item.event.id], camera: item.camera.name) {
           open(item.camera, item.event.id)
         }
       }
+      CameraMoreEventsRow(count: events.count, limit: $limit)
     } accessory: {
       KitSegmented(selection: $span, options: [("Today", EventSpan.today), ("Week", EventSpan.week)])
         .controlSize(.small)
     }
+    .onChange(of: span) { limit = CameraMoreEventsRow.step }
   }
 
   private var events: [(camera: HubCamera, viewer: CameraViewer, event: CameraEvent)] {
@@ -531,6 +534,21 @@ private struct CameraEventsSection: View {
       }
     }
     return events.sorted { $0.event.start > $1.event.start }
+  }
+}
+
+/// Shows the next events of a long list: a camera on a street has a thousand a day, and rows for all of them took
+/// seconds to build and hundreds of MB
+struct CameraMoreEventsRow: View {
+  let count: Int
+  @Binding var limit: Int
+
+  static let step = 50
+
+  var body: some View {
+    if count > limit {
+      SidebarShowMoreRow(count: min(Self.step, count - limit), isShowing: Binding(get: { false }, set: { _ in limit += Self.step }))
+    }
   }
 }
 

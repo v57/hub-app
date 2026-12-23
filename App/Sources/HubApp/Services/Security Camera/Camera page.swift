@@ -26,6 +26,7 @@ struct CameraPage: View {
   @State private var playing: String?
   @State private var clip = ClipPlayback()
   @State private var day = Calendar.current.startOfDay(for: Date())
+  @State private var limit = CameraMoreEventsRow.step
   @State private var saving: URL?
   @State private var savesClip = false
   @State private var deletes = false
@@ -190,12 +191,14 @@ struct CameraPage: View {
           Text(viewer.state == .live ? String(localized: "Nothing moved. Clips of motion show up here.") : viewer.tileLine)
             .kitFont(.caption).padding(8)
         }
-        ForEach(events) { item in
+        ForEach(events.prefix(limit)) { item in
           CameraEventRow(event: item, thumbnail: viewer.thumbnails[item.id], isSelected: item.id == playing) {
             if item.end != nil { playing = item.id }
           }
         }
+        CameraMoreEventsRow(count: events.count, limit: $limit)
       }
+      .onChange(of: day) { limit = CameraMoreEventsRow.step }
       if event == nil, let info = viewer.info {
         KitSection("Camera", meta: info.name, systemImage: viewer.deviceSymbol, hue: .gray) {
           CameraDetailRows(rows: details(info, viewer: viewer))
