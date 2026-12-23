@@ -452,8 +452,11 @@ struct ShareAppSheet: View {
             .focused($focused, equals: .name).onSubmit { focused = .port })
           FormRow("Port", help: "The port the app listens on, on this \(KitDevice.nameInSentence)", systemImage: "number", error: error.map { "\($0)" }, field: TextField("8096", text: $port).kitFont(.mono).kitTextContent(.number)
             .focused($focused, equals: .port))
-          FormRow("Kind", systemImage: "arrow.left.arrow.right", hue: .gray) {
-            KitSegmented(selection: $udp, options: [("TCP", false), ("UDP", true)]).fixedSize()
+          // The hub-net agent shares both under one port
+          if HubNetworkBackend.current?.agent == nil {
+            FormRow("Kind", systemImage: "arrow.left.arrow.right", hue: .gray) {
+              KitSegmented(selection: $udp, options: [("TCP", false), ("UDP", true)]).fixedSize()
+            }
           }
         }
       }

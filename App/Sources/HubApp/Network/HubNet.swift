@@ -177,6 +177,10 @@ final class HubNet {
     address = membership.flatMap { membership in
       membership.overlayIpv4.flatMap { $0.isEmpty ? nil : Address(ipv4: $0, ipv6: membership.overlayIpv6 ?? "") }
     }
+    // The device's name comes with the hub's list, which may not be here yet
+    vpn = membership?.internet.flatMap { internet in
+      devices.first { $0.key == internet.gatewayKey } ?? (vpn?.key == internet.gatewayKey ? vpn : nil)
+    }
     if membership == nil {
       sharedTcp = []
       sharedUdp = []
@@ -423,7 +427,10 @@ final class HubNet {
 
   func vpn(through device: Device) async throws {
     print("HubNet.vpn through", device)
-    if HubNetworkBackend.current?.agent != nil { throw HubNetError.unavailableThroughAgent }
+    if let agent = HubNetworkBackend.current?.agent {
+      try await use(internetOf: device, through: agent)
+      return
+    }
     guard let device = devices.first(where: { $0.id == device.id }) else {
       throw HubNetError.deviceUnavailable
     }
@@ -500,8 +507,10 @@ final class HubNet {
   func setFallsBack(_ enabled: Bool) async throws {
     UserDefaults.standard.set(enabled, forKey: "HubNet.gatewayFallback")
     fallsBack = enabled
-    // The hub-net agent doesn't use other devices' internet yet
-    guard HubNetworkBackend.current?.agent == nil else { return }
+    if let agent = HubNetworkBackend.current?.agent {
+      if let vpn { try await use(internetOf: vpn, through: agent) }
+      return
+    }
     let tunnel = try PacketTunnelController()
     guard let current = try? tunnel.installedConfiguration(), current.usesGateway else { return }
     let updated = current.withGatewayFallback(enabled)
@@ -516,8 +525,8 @@ final class HubNet {
     vpnRenewalTask = nil
     chosenGateway = nil
     gatewayChoice += 1
-    guard HubNetworkBackend.current?.agent == nil else {
-      vpn = nil
+    if let agent = HubNetworkBackend.current?.agent {
+      try await use(internetOf: nil, through: agent)
       return
     }
     let tunnel = try PacketTunnelController()
@@ -856,20 +865,20 @@ final class HubNet {
       ?? status.wireGuard?.first { route($0.allowedIPs) }
     return (link?.lastHandshake, peer?.rxBytes)
   }
+#endif
 
   /// An address in Hub Network's overlay: 100.96.0.0/11 or fd48:5542:4e45::/48.
   nonisolated static func isOverlay(host: String) -> Bool {
     let host = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-    if let v4 = IPv4Address(host) {
-      let bytes = Array(v4.rawValue)
-      return bytes[0] == 100 && (bytes[1] & 0b1110_0000) == 96
+    var v4 = in_addr(), v6 = in6_addr()
+    if inet_pton(AF_INET, host, &v4) == 1 {
+      return withUnsafeBytes(of: v4) { $0[0] == 100 && ($0[1] & 0b1110_0000) == 96 }
     }
-    if let v6 = IPv6Address(host) {
-      return Array(v6.rawValue).starts(with: [0xfd, 0x48, 0x55, 0x42, 0x4e, 0x45])
+    if inet_pton(AF_INET6, host, &v6) == 1 {
+      return withUnsafeBytes(of: v6) { $0.starts(with: [0xfd, 0x48, 0x55, 0x42, 0x4e, 0x45]) }
     }
     return false
   }
-#endif
 
   func connectionChanged(_ connected: Bool) {
     guard connected else {
@@ -1242,7 +1251,7 @@ enum HubNetError: LocalizedError, Equatable {
   case nodeNotSet
   /// The hub didn't answer in time (its name)
   case hubUnreachable(String)
-  /// What the hub-net agent can't do yet (using another device's internet)
+  /// What the hub-net agent does by itself: its networks go on and off one by one
   case unavailableThroughAgent
   /// The person chose Don't Allow when iOS or macOS asked to add the VPN configuration
   case vpnNotAllowed
@@ -1266,7 +1275,7 @@ enum HubNetError: LocalizedError, Equatable {
     case .hubUnreachable(let name):
       "\(name) didn’t answer, so Hub Network couldn’t turn on. Check that it’s running and reachable, then try again."
     case .unavailableThroughAgent:
-      "Using another device’s internet isn’t available through the hub-net service yet."
+      "Turn each hub’s network on or off on its own page."
     case .vpnNotAllowed:
       "Hub Network needs the VPN configuration to connect your devices. Turn it on again and choose Allow."
     }

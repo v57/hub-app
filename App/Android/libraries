@@ -1,0 +1,14 @@
+#!/bin/bash
+# libraries <folder>: Hub Network's agent (github.com/v57/hub-net) as a library, from its checkout next to this one.
+# v57/SwiftUI's Android/scripts/build-app runs it. Without the checkout Hub is built without Hub Network.
+set -e
+AGENT="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd -P)/../../../../Network/hub-net/agent"
+[ -x "$AGENT/build-android.sh" ] || { echo "No hub-net checkout: Hub Network is left out" >&2; exit 0; }
+CACHE="$HOME/Developer/Builds/android/hub-net"
+# Built again when its sources changed.
+STAMP="$(cd "$AGENT/../.." && find hub-net/agent hub-net-node ../Channel/channel-go ../HubService/hub-service-go \
+  \( -name '*.go' -o -name go.mod -o -name go.sum -o -name build-android.sh \) -not -name '*_test.go' -print0 | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1)"
+if [ ! -f "$CACHE/libhubnet.so" ] || [ "$(cat "$CACHE/stamp" 2>/dev/null)" != "$STAMP" ]; then
+  "$AGENT/build-android.sh" "$CACHE"; echo "$STAMP" >"$CACHE/stamp"
+fi
+cp "$CACHE/libhubnet.so" "$1/"

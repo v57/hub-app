@@ -423,7 +423,7 @@ struct HubNetworkView: View {
           .fixedSize()
         TextField("Port", text: $portText)
           .kitField(mono: true)
-#if os(iOS)
+#if os(iOS) || os(Android)
           .keyboardType(.numberPad)
 #endif
           .onSubmit { shareTypedPort() }
@@ -718,6 +718,10 @@ struct CoordinatorSheet: View {
 
   @MainActor
   private func save() async {
+    guard HubNetworkNodeEndpoint.isValid(trimmed) else {
+      error = "Not an address: it starts with wss:// or ws://"
+      return
+    }
     isSaving = true
     defer { isSaving = false }
     do {

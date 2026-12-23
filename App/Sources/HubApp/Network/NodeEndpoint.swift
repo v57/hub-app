@@ -11,6 +11,14 @@ enum HubNetworkNodeEndpoint {
   /// v57.dev's coordinator, what a hub uses until an owner sets another (as HubServer and hub-server do)
   static let `default` = "wss://v57.dev:1964"
 
+  /// Whether an address typed for a coordinator can be one: ws or wss, and a host.
+  static func isValid(_ endpoint: String) -> Bool {
+    guard let url = URL(string: endpoint), let scheme = url.scheme?.lowercased(), ["ws", "wss"].contains(scheme) else {
+      return false
+    }
+    return url.host()?.isEmpty == false
+  }
+
   static func host(from endpoint: String) -> String? {
     var value = endpoint.trimmingCharacters(in: .whitespaces)
     for scheme in ["wss://", "ws://", "https://", "http://"] where value.hasPrefix(scheme) {

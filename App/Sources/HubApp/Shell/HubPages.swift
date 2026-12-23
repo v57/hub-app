@@ -37,6 +37,7 @@ struct HubPageView: View {
         // Its own title bar over the page's, which it covers: Back (iPhone) and the page's name stay reachable
         HubUnreachable()
           .pageToolbar(page.title, meta: PageMeta.parts(hub, []), systemImage: page.systemImage, hue: .gray) { }
+          .background(.kitWindow)
       }
     }
   }
@@ -46,6 +47,22 @@ struct HubPageView: View {
 struct HubUnreachable: View {
   @Environment(Hub.self) private var hub
   @Environment(ShellModel.self) private var shell
+  @State private var isTurningOn = false
+  @State private var turningOnError: String?
+
+  private func turnOn() {
+    isTurningOn = true
+    turningOnError = nil
+    Task {
+      do {
+        try await hub.net.setOn(true)
+        hub.client.reconnectNow()
+      } catch {
+        turningOnError = error.networkLine
+      }
+      isTurningOn = false
+    }
+  }
 
   var body: some View {
     Group {
@@ -74,6 +91,16 @@ struct HubUnreachable: View {
             }
             .buttonStyle(.kit)
           }
+          Button("Remove…") { shell.removing = hub }.buttonStyle(.kit)
+        }
+      case .offline where hub.isBehindItsNetwork:
+        EmptyState(
+          systemImage: "network", title: "\(hub.settings.name) Is on Its Own Hub Network",
+          message: turningOnError.map { "\($0)" }
+            ?? "This \(KitDevice.nameInSentence) is on one Hub Network at a time. Turning this one on pauses the other.",
+          status: isTurningOn ? .working : .idle
+        ) {
+          Button("Turn On") { turnOn() }.buttonStyle(.kitPrimary).disabled(isTurningOn)
           Button("Remove…") { shell.removing = hub }.buttonStyle(.kit)
         }
       case .offline, .online:
@@ -158,6 +185,8 @@ struct ServiceAppPage: View {
         if app.web != nil {
 #if canImport(WebKit)
           HubWebAppView(header: app)
+#elseif os(Android)
+          WebAppPage(header: app)
 #else
           EmptyState(systemImage: "globe", title: "A Web App", message: "\(app.name) opens in a browser on your other devices.")
 #endif

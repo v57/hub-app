@@ -50,7 +50,7 @@ struct BrowseOwnInternetSheet: View {
         point("desktopcomputer", String(localized: "You need Hub on that Mac"), String(localized: "Or on a Linux server. On the Mac: Use This Mac’s Internet Anywhere."))
       }
       .padding(.horizontal, 4)
-#if os(iOS)
+#if os(iOS) || os(Android)
       if scanning {
         KitQRScanner { text in accept(text) }.frame(height: 260)
       }
@@ -67,7 +67,7 @@ struct BrowseOwnInternetSheet: View {
 #if os(macOS) && canImport(HubServer)
       Button("Set Up This Mac…") { shell?.sheet = .internetSetup }
 #endif
-#if os(iOS)
+#if os(iOS) || os(Android)
       Button(scanning ? "Close Scanner" : "Scan Its Code") { scanning.toggle() }.buttonStyle(.kitPrimary).keyboardShortcut(.defaultAction)
 #else
       Button("Continue") { accept(input) }.buttonStyle(.kitPrimary).keyboardShortcut(.defaultAction)

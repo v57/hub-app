@@ -29,8 +29,19 @@ enum AppShareAttestation {
       signature: identity.sign(data: input))
   }
 
-  /// Sets the provider on `hub`'s connection
+  /// Sets the provider on `hub`'s connection. Where the hub-net agent is this device's Hub Network, the agent has keys
+  /// of its own for each network, so it signs.
   @MainActor static func provide(for hub: Hub) {
+    if let agent = HubNetworkBackend.current?.agent {
+      let net = hub.net
+      hub.service.network.setAttestationProvider { [weak net] share, serviceKey, sign in
+        guard let alias = await net?.agentAlias else { throw HubNetError.notJoined }
+        let attestation = try await agent.attestation(for: share, serviceKey: serviceKey, alias: alias, sign: sign)
+        DevicePorts.main.noteAttested(protocol: share.protocol.rawValue, port: share.target.port)
+        return attestation
+      }
+      return
+    }
     let identity = hub.identity
     hub.service.network.setAttestationProvider { share, serviceKey, _ in
       try attest(share, serviceKey: serviceKey, identity: identity)

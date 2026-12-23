@@ -24,8 +24,15 @@ extension Hub {
   /// Online, connecting, or unreachable for a while (behind the sidebar's Show More)
   var reach: Reach {
     if isConnected { return .online }
+    if isBehindItsNetwork { return .offline }
     if refusal != nil { return .refused }
     return isUnreachable ? .offline : .connecting
+  }
+  /// Reached only over its own Hub Network, which is off here. The hubs' networks use the same addresses, so on another
+  /// one a different hub may answer at this hub's, with another key: that says nothing about this hub.
+  var isBehindItsNetwork: Bool {
+    guard HubNetworkBackend.current?.agent != nil, !net.isJoined, let host = settings.address.host() else { return false }
+    return HubNet.isOverlay(host: host) && HubNetAgentMemberships.id(for: settings.address) != nil
   }
   enum Reach: Hashable {
     case online, connecting, offline, refused
@@ -81,7 +88,7 @@ struct HubFacts: DynamicProperty {
       let unencrypted = hub.client.transport.isUnencryptedNetwork ? String(localized: "Not encrypted") : nil
       return [role, String(localized: "\(services) services"), unencrypted].compactMap { $0 }.joined(separator: " · ")
     case .connecting: return String(localized: "Connecting…")
-    case .offline: return String(localized: "Offline")
+    case .offline: return hub.isBehindItsNetwork ? String(localized: "Its Hub Network is off") : String(localized: "Offline")
     case .refused where hub.refusal == .hubNeedsUpdate: return String(localized: "Needs an update")
     case .refused: return hub.refusal?.description ?? String(localized: "Refused")
     }

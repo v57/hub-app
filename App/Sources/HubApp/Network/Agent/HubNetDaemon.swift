@@ -3,8 +3,9 @@
 //  Hub
 //
 //  The hub-net agent (Network/hub-net, Go) is this device's Hub Network where there's no NetworkExtension: on Linux
-//  it runs as a privileged service with kernel WireGuard, on Windows as a LocalSystem service with WireGuardNT. The
-//  app talks to its command socket, the same requests its CLI sends (`hub-net join|local|leave|list|vpn`): JSON in an
+//  it runs as a privileged service with kernel WireGuard, on Windows as a LocalSystem service with WireGuardNT, on
+//  Android inside the app (`HubNetLibrary`). The app talks to its command socket, the same requests its CLI sends
+//  (`hub-net join|local|leave|list|vpn`): JSON in an
 //  HTTP POST to /v1/command over a Unix socket, or on Windows over the named pipe `\\.\pipe\hub-net-command`.
 //
 //  On Linux the service's socket is `/var/lib/hub-net/command.sock`, for root only, unless it was started to share it
@@ -14,6 +15,7 @@
 //
 
 import Foundation
+import HubService
 #if canImport(Glibc)
 import Glibc
 #elseif canImport(Musl)
@@ -49,6 +51,13 @@ struct HubNetDaemon: Sendable {
     let overlayIpv6: String?
     /// Where the membership reaches the hub (a `ws://` URL), as the agent recorded it at the join
     let hubAddress: String?
+    /// The device whose internet this one uses, as the agent keeps it
+    let internet: Internet?
+
+    struct Internet: Decodable, Equatable, Sendable {
+      let gatewayKey: String
+      let fallBack: Bool?
+    }
 
     init(from decoder: Decoder) throws {
       let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -63,10 +72,11 @@ struct HubNetDaemon: Sendable {
       overlayIpv4 = try container.decodeIfPresent(String.self, forKey: .overlayIpv4)
       overlayIpv6 = try container.decodeIfPresent(String.self, forKey: .overlayIpv6)
       hubAddress = try container.decodeIfPresent(String.self, forKey: .hubAddress)
+      internet = try container.decodeIfPresent(Internet.self, forKey: .internet)
     }
 
     private enum CodingKeys: String, CodingKey {
-      case id, alias, header, status, error, nodeUrl, gatewayAllowed, overlayIpv4, overlayIpv6, hubAddress
+      case id, alias, header, status, error, nodeUrl, gatewayAllowed, overlayIpv4, overlayIpv6, hubAddress, internet
     }
   }
 
@@ -135,6 +145,8 @@ struct HubNetDaemon: Sendable {
     if let path = ProcessInfo.processInfo.environment["HUB_NET_COMMAND_SOCKET"], !path.isEmpty { return path }
 #if os(Windows)
     return #"\\.\pipe\hub-net-command"#
+#elseif os(Android)
+    return HubNetLibrary.commandSocket
 #else
     let shared = "/run/hub-net/command.sock"
     return FileManager.default.fileExists(atPath: shared) ? shared : "/var/lib/hub-net/command.sock"
@@ -154,11 +166,13 @@ struct HubNetDaemon: Sendable {
   /// Joins a hub's network with an invitation (`hub://join/…` or its code). The agent meets the inviting device
   /// directly, which can take a while, and when the hub holds the device for an owner's approval it waits for that
   /// too, until the invitation's admission ends (10 minutes at most): `joinStatus` gives the code to compare meanwhile.
-  func join(invitation: String) async throws -> Joined {
-    guard let joined = try await command(Request(command: "join", code: invitation), timeout: 13 * 60).joined else {
-      throw Failure.malformed
+  func join(invitation: String, deviceScope: String?) async throws -> Joined {
+    try await alone {
+      guard let joined = try await command(Request(command: "join", code: invitation, deviceScope: deviceScope), timeout: 13 * 60).joined else {
+        throw Failure.malformed
+      }
+      return joined
     }
-    return joined
   }
 
   /// The safety code of the join of `invitation` while the hub holds the device for an owner's approval, else nil
@@ -168,10 +182,12 @@ struct HubNetDaemon: Sendable {
 
   /// Makes the agent the network agent of the hub that runs on this machine, at `address`
   func local(address: String) async throws -> Joined {
-    guard let joined = try await command(Request(command: "local", address: address), timeout: 30).joined else {
-      throw Failure.malformed
+    try await alone {
+      guard let joined = try await command(Request(command: "local", address: address), timeout: 30).joined else {
+        throw Failure.malformed
+      }
+      return joined
     }
-    return joined
   }
 
   /// Leaves a hub's network; leaving one this device isn't on does nothing
@@ -181,7 +197,12 @@ struct HubNetDaemon: Sendable {
 
   /// Takes the tunnel down and keeps the membership (`hub-net pause`), or brings it back (`resume`)
   func setPaused(_ paused: Bool, alias: String) async throws {
-    _ = try await command(Request(command: paused ? "pause" : "resume", alias: alias), timeout: 30)
+    let request = Request(command: paused ? "pause" : "resume", alias: alias)
+    if paused {
+      _ = try await command(request, timeout: 30)
+    } else {
+      _ = try await alone(except: alias) { try await command(request, timeout: 30) }
+    }
   }
 
   /// Lets the hub's devices use this device's internet, or stops
@@ -189,30 +210,102 @@ struct HubNetDaemon: Sendable {
     _ = try await command(Request(command: allowed ? "vpnAllow" : "vpnRemove", alias: alias), timeout: 30)
   }
 
+  /// Sends this device's internet through a device of the hub, or with `nil` through its own again. Returns once it
+  /// goes there. `fallsBack`: its own meanwhile when that device doesn't answer. An agent that can't (Linux and Windows
+  /// for now) refuses.
+  func setInternet(through gatewayKey: String?, fallsBack: Bool, alias: String) async throws {
+    var request = Request(command: gatewayKey == nil ? "internetStop" : "internetUse", alias: alias)
+    request.gatewayKey = gatewayKey
+    request.fallBack = gatewayKey == nil ? nil : fallsBack
+    _ = try await command(request, timeout: 40)
+  }
+
   /// Shares a port of this device with the hub's devices (TCP and UDP), or stops
   func setPort(_ port: UInt16, open: Bool, alias: String) async throws {
     _ = try await command(Request(command: open ? "open" : "close", alias: alias, port: port), timeout: 30)
   }
 
+  /// The agent's signature for a server of this app that a hub's devices may reach: `sign` proves the app's key on
+  /// that hub, as a service does on the agent's own socket (`hub-service`'s `LocalNetworkAgent`)
+  func attestation(
+    for share: NetworkShare, serviceKey: String, alias: String, sign: (String) async throws -> String
+  ) async throws -> AgentAttestation {
+    var proof = ShareProof(serviceKey: serviceKey, shareName: share.name, protocol: share.protocol, target: share.target)
+    var request = Request(command: "challenge", alias: alias)
+    request.challenge = proof
+    guard let nonce = try await command(request, timeout: 10).nonce else { throw Failure.malformed }
+    proof.signature = try await sign(nonce)
+    request = Request(command: "attest", alias: alias)
+    request.attest = proof
+    guard let attestation = try await command(request, timeout: 10).attestation else { throw Failure.malformed }
+    return attestation
+  }
+
   // MARK: Transport
+
+  private struct ShareProof: Encodable {
+    let serviceKey: String
+    let shareName: String
+    let `protocol`: NetworkProtocol
+    let target: LocalTarget
+    var signature: String?
+  }
 
   private struct Request: Encodable {
     var version = 1
     let command: String
     var code: String?
+    /// What this app's device key on that hub is derived from: the agent takes the same, so both are one device there
+    var deviceScope: String?
     var address: String?
     var alias: String?
     var port: UInt16?
+    var gatewayKey: String?
+    var fallBack: Bool?
+    var challenge: ShareProof?
+    var attest: ShareProof?
   }
 
   private struct Response: Decodable {
     let joined: Joined?
     let items: [Membership]?
     let approvalCode: String?
+    let nonce: String?
+    let attestation: AgentAttestation?
     let error: String?
   }
 
+  /// The network another one took the device's one tunnel from (Android), which comes back when the user leaves that
+  /// one (`HubNet.leaveNetwork`)
+  static var displaced: String? {
+    get { UserDefaults.standard.string(forKey: "HubNet.agent.displaced") }
+    set { UserDefaults.standard.set(newValue, forKey: "HubNet.agent.displaced") }
+  }
+
+  /// Runs `body` with the device's other networks off: Android gives the app one tunnel. They come back when it fails.
+  private func alone<Value>(except alias: String? = nil, _ body: () async throws -> Value) async throws -> Value {
+#if os(Android)
+    let others = try await list().filter { $0.status != .paused && $0.alias != alias }
+    for other in others { _ = try await command(Request(command: "pause", alias: other.alias), timeout: 30) }
+    do {
+      let value = try await body()
+      if let other = others.first { Self.displaced = other.alias }
+      return value
+    } catch {
+      for other in others { _ = try? await command(Request(command: "resume", alias: other.alias), timeout: 30) }
+      throw error
+    }
+#else
+    return try await body()
+#endif
+  }
+
   private func command(_ request: Request, timeout: Int) async throws -> Response {
+#if os(Android)
+    guard try await HubNetLibrary.prepare(for: request.command) else {
+      return Response(joined: nil, items: [], approvalCode: nil, nonce: nil, attestation: nil, error: nil)
+    }
+#endif
     let body = try JSONEncoder().encode(request)
     let path = socketPath
     let data = try await Task.detached {

@@ -194,7 +194,7 @@ struct AddDeviceSheet: View {
           }
         }
       } else {
-        NumberedStep(1, String(localized: "Open Hub on the other device"), String(localized: "A Mac, iPhone or iPad. Install Hub first if it isn’t there."))
+        NumberedStep(1, String(localized: "Open Hub on the other device"), String(localized: "A computer, phone or tablet. Install Hub first if it isn’t there."))
         NumberedStep(2, String(localized: "Choose Connect to a Hub, then Scan"), String(localized: "Point it at this code. On a Mac, paste the link into Address."))
         // A device an owner invites joins at once; one a member invites waits for an owner (Hub decision 4, security
         // audit M3, H-034), also when the hub's machine makes the invitation for the member
@@ -233,7 +233,7 @@ struct AddDeviceSheet: View {
   }
 }
 
-/// A numbered step: "1  Open Hub on the other device / A Mac, iPhone or iPad."
+/// A numbered step: "1  Open Hub on the other device / A computer, phone or tablet."
 struct NumberedStep: View {
   let number: Int
   let title: String

@@ -26,9 +26,12 @@ let vault = TargetDependencyCondition.when(platforms: [.macOS, .iOS, .linux, .wi
 /// The switch that turns iCloud off, on the devices that have iCloud (the code checks `canImport(VaultUI)`).
 let iCloud = TargetDependencyCondition.when(platforms: [.macOS, .iOS])
 /// The security camera, on the devices that have cameras (the code checks `canImport(PlatformCamera)`).
-let camera = TargetDependencyCondition.when(platforms: [.macOS, .iOS])
-/// This Device's Storage, an S3 server on iPhone, iPad and the Mac (the code checks `canImport(S3ServerSwift)`).
-let storage = TargetDependencyCondition.when(platforms: [.macOS, .iOS])
+let camera = TargetDependencyCondition.when(platforms: [.macOS, .iOS, .android])
+/// This Device's Storage, an S3 server on phones, tablets and the Mac (the code checks `canImport(S3ServerSwift)`).
+let storage = TargetDependencyCondition.when(platforms: [.macOS, .iOS, .android])
+/// The services Android's own libraries run for hubs; Apple's have theirs in the app (the code checks
+/// `canImport(PlatformSpeech)`).
+let device = TargetDependencyCondition.when(platforms: [.android])
 
 let package = Package(
   name: "HubApp",
@@ -57,6 +60,11 @@ let package = Package(
         .product(name: "PlatformNotifications", package: "Platform"),
         .product(name: "PlatformCamera", package: "Platform", condition: camera),
         .product(name: "PlatformMedia", package: "Platform", condition: camera),
+        .product(name: "PlatformImage", package: "Platform", condition: device),
+        .product(name: "PlatformScan", package: "Platform", condition: device),
+        .product(name: "PlatformSpeech", package: "Platform", condition: device),
+        .product(name: "PlatformVPN", package: "Platform", condition: device),
+        .product(name: "PlatformWeb", package: "Platform", condition: device),
         .product(name: "ChannelServer", package: "HubServer"),
         .product(name: "S3ServerSwift", package: "S3ServerSwift", condition: storage),
       ],

@@ -78,7 +78,7 @@ struct HubWelcome: View {
       WelcomeAction("Use This Mac’s Internet Anywhere…", detail: "Browse through it from your phone or laptop when you’re away", systemImage: "globe") {
         shell.sheet = .internetSetup
       }
-#elseif os(iOS)
+#elseif os(iOS) || os(Android)
       WelcomeAction("Browse Through My Own Internet", detail: "Use your home Mac’s or server’s connection when you’re away", systemImage: "globe") {
         shell.sheet = .browseOwnInternet
       }

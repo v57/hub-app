@@ -189,7 +189,7 @@ struct HubMenu: View {
   var body: some View {
     Button("Open", systemImage: "arrow.right.circle") { Navigator.main.open(hub) }
     Button("Copy Address", systemImage: "doc.on.doc") { KitPasteboard.copy(hub.settings.address.absoluteString) }
-    if case .hubKeyChanged = hub.refusal {
+    if case .hubKeyChanged = hub.refusal, !hub.isBehindItsNetwork {
       // Only when the hub was really reinstalled: otherwise another server answers at this address
       Button("Trust New Hub Key", systemImage: "checkmark.shield") {
         Hubs.main.trustNewKey(of: hub)

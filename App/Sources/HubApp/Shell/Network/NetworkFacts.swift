@@ -36,7 +36,7 @@ struct NetDevice: Identifiable, Hashable {
 
   var isThisDevice: Bool { status == .thisDevice }
   var sharesInternet: Bool { gateway?.state == .available }
-  var symbol: String { Device.symbol(platform: platform) }
+  @MainActor var symbol: String { isThisDevice ? KitDevice.systemImage : Device.symbol(platform: platform) }
 
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.id == rhs.id && lhs.name == rhs.name && lhs.status == rhs.status && lhs.apps == rhs.apps
@@ -177,7 +177,9 @@ struct NetworkFacts: DynamicProperty {
 
   /// What this device shares: its shared ports, named after the apps behind them
   var sharedApps: [NetApp] {
-    let ports = hub.net.sharedTcp.map { ("tcp", $0) } + hub.net.sharedUdp.map { ("udp", $0) }
+    // The hub-net agent shares a port's TCP and UDP together: one app, not two
+    let udp = HubNetworkBackend.current?.agent == nil ? hub.net.sharedUdp : hub.net.sharedUdp.subtracting(hub.net.sharedTcp)
+    let ports = hub.net.sharedTcp.map { ("tcp", $0) } + udp.map { ("udp", $0) }
     return ports.sorted { $0.1 < $1.1 }.map { kind, port in
       let id = "\(kind)-\(port)"
       // Published as `tcp-8096` or with the app's name, `tcp-8096:Jellyfin`
@@ -218,7 +220,7 @@ struct NetworkFacts: DynamicProperty {
     return NetDevice(
       id: key,
       name: hubDevice?.name ?? agent?.displayName ?? String(key.prefix(8)),
-      platform: hubDevice?.platform ?? agent?.platform,
+      platform: hubDevice?.platform ?? agent?.platform ?? (isThis ? AppDevice.platform : nil),
       status: state,
       seen: hubDevice?.lastSeen ?? status.flatMap { HubNet.date(from: $0.updatedAt) },
       gateway: gateway,
