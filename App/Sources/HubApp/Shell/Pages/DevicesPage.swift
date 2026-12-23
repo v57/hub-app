@@ -497,7 +497,7 @@ struct DeviceInspector: View {
         }
       }
       if !device.revoked { DeviceLinksSection(device: device) }
-      if !isThisDevice && hub.require(permissions: "hub/device/revoke") {
+      if !isThisDevice, !device.revoked, hub.require(permissions: "hub/device/revoke") {
         Button("Revoke \(device.name)…", role: .destructive) { isRevoking = true }
           .buttonStyle(.kit)
           .frame(maxWidth: .infinity)
