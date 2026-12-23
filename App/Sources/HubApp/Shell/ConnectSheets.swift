@@ -241,7 +241,7 @@ struct QRScanCard: View {
   let onScan: (String) -> Void
 
   var body: some View {
-#if os(iOS)
+#if os(iOS) || os(Android)
     FormCard {
       FormRow(title, systemImage: "qrcode.viewfinder", error: error) {
         Button(scanning ? "Close" : "Scan") { scanning.toggle() }.buttonStyle(.kit)

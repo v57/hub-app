@@ -9,7 +9,7 @@
 import SwiftUI
 import ComponentKit
 import HubService
-#if canImport(VaultUI)
+#if canImport(VaultUI) && canImport(Darwin)
 import VaultUI
 #endif
 
@@ -55,7 +55,7 @@ struct DeviceSettingsPage: View {
   var body: some View {
     ScrollView {
       VStack(spacing: KitMetrics.gutter) {
-#if canImport(VaultUI)
+#if canImport(VaultUI) && canImport(Darwin)
         VaultICloudCard()
 #endif
         ForEach(hubs.list) { hub in
@@ -261,6 +261,11 @@ extension AppServices.Service: Identifiable {
     case .sensitiveContent: String(localized: "Detect sensitive content")
     case .translate: "Apple Intelligence Translate"
     case .chat: "Apple Intelligence Chat"
+    case .audioEncoder: String(localized: "Audio encoder")
+    case .thumbnails: String(localized: "Video thumbnails")
+    case .documents: String(localized: "PDF pages")
+    case .speech: String(localized: "Text to speech")
+    case .language: String(localized: "Detect language")
     }
   }
   /// Services shared with at least one hub

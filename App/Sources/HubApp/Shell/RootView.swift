@@ -84,6 +84,7 @@ struct RootView: View {
       Task {
         if isOpen && idiom == .phone { await Task.yield() }
         if isOpen { Navigator.main.route = .allHubs }
+        if let agent = HubNetworkBackend.current?.agent { await hub.net.leaveNetwork(through: agent) }
         Hubs.main.remove(with: hub.settings)
       }
     }
