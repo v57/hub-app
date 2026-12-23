@@ -126,7 +126,7 @@ final class SecurityCamera {
   private static let settingsKey = "camera.settings.v2"
 
   private init() {
-    hubID = UserDefaults.standard.url(forKey: "camera.hub")
+    hubID = UserDefaults.standard.hub(forKey: "camera.hub")
     if let data = UserDefaults.standard.data(forKey: Self.settingsKey), let saved = try? JSONDecoder().decode(Settings.self, from: data) {
       settings = saved
     } else {
@@ -301,7 +301,7 @@ final class SecurityCamera {
     guard !isOn else { return }
     phase = .starting
     hubID = hub.id
-    UserDefaults.standard.set(hub.id, forKey: "camera.hub")
+    UserDefaults.standard.set(hub: hub.id, forKey: "camera.hub")
     if CameraCapture.access == .notDetermined { _ = await CameraCapture.requestAccess() }
     guard CameraCapture.access == .authorized else {
       phase = .failed(CameraError.notAuthorized.localizedDescription)

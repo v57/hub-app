@@ -192,6 +192,19 @@ struct Status: Decodable, Hashable {
   }
 }
 
+extension UserDefaults {
+  /// A hub's address, as text: off Apple `set(_: URL?)` takes every address for a file's path and keeps nothing of it
+  func set(hub: Hub.ID?, forKey key: String) {
+    set(hub?.absoluteString, forKey: key)
+  }
+
+  /// The address kept by `set(hub:)`, or as a URL before it
+  func hub(forKey key: String) -> Hub.ID? {
+    if let text = string(forKey: key) { return URL(string: text).flatMap { $0.scheme == nil ? nil : $0 } }
+    return url(forKey: key)
+  }
+}
+
 @MainActor
 @Observable
 class Hubs {
@@ -199,7 +212,7 @@ class Hubs {
   var selected: Hub.ID? {
     didSet {
       guard selected != oldValue, Self.persists else { return }
-      UserDefaults.standard.set(selected, forKey: "selected")
+      UserDefaults.standard.set(hub: selected, forKey: "selected")
     }
   }
   /// Whether choices are kept across launches: not in the demo, whose hubs would replace the real ones' (a Debug
@@ -236,7 +249,7 @@ class Hubs {
           list.append(hub)
         }
         save()
-        if let selected = UserDefaults.standard.url(forKey: "selected") {
+        if let selected = UserDefaults.standard.hub(forKey: "selected") {
           self.selected = selected
         }
       } catch {}
