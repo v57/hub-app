@@ -266,6 +266,8 @@ class AppServices {
   var image: Status<HubService.Group>?
   var sensitiveContent: Status<HubService.Group>?
   var translation: Status<TranslationGroups>?
+  /// The services only `Device services.swift` has
+  var device: [Service: Status<HubService.Group>] = [:]
   private var enabled: Set<Service> = [] {
     didSet {
       guard enabled != oldValue else { return }
@@ -298,6 +300,21 @@ class AppServices {
     image = Status(services: self, service: .imageEncoder) {
       hub.service.group(enabled: $0).imageService()
     } update: { $0.isEnabled = $1 }
+#endif
+#if canImport(PlatformSpeech) && !canImport(AVFoundation)
+    let list: [(Service, (HubService.Group) -> HubService.Group)] = [
+      (.audioEncoder, { $0.audioService() }), (.thumbnails, { $0.thumbnailService() }), (.documents, { $0.documentService() }),
+      (.speech, { $0.speechService() }), (.language, { $0.languageService() }),
+    ]
+    video = Status(services: self, service: .videoEncoder) {
+      hub.service.group(enabled: $0).videoService()
+    } update: { $0.isEnabled = $1 }
+    image = Status(services: self, service: .imageEncoder) {
+      hub.service.group(enabled: $0).imageService()
+    } update: { $0.isEnabled = $1 }
+    for (service, create) in list {
+      device[service] = Status(services: self, service: service) { create(hub.service.group(enabled: $0)) } update: { $0.isEnabled = $1 }
+    }
 #endif
 #if os(iOS) || os(visionOS)
     sensitiveContent = Status(services: self, service: .sensitiveContent) {

@@ -25,12 +25,16 @@ extension AppServices {
       case .imageEncoder:
 #if os(macOS) || os(iOS) || os(visionOS)
         ImageEncoderView()
+#elseif canImport(PlatformSpeech) && !canImport(AVFoundation)
+        DeviceServicePage(service: service)
 #else
         ContentUnavailableView("Service not available", systemImage: "photo.fill", description: Text("Image encoder interface is not available on Apple Watch and Apple TV but you can still use it as a service"))
 #endif
       case .videoEncoder:
 #if os(macOS) || os(iOS) || os(visionOS)
         VideoEncoderView()
+#elseif canImport(PlatformSpeech) && !canImport(AVFoundation)
+        DeviceServicePage(service: service)
 #else
         ContentUnavailableView("Service not available", systemImage: "photo.fill", description: Text("Video encoder interface is not available yet but you can still use it as a service"))
 #endif
@@ -47,6 +51,10 @@ extension AppServices {
       case .sensitiveContent:
 #if os(macOS) || os(iOS) || os(visionOS)
         SensitiveContentView()
+#endif
+      case .audioEncoder, .thumbnails, .documents, .speech, .language:
+#if canImport(PlatformSpeech) && !canImport(AVFoundation)
+        DeviceServicePage(service: service)
 #endif
       }
     }
@@ -93,16 +101,20 @@ extension AppServices {
   }
   enum Service: Int, CaseIterable {
     case imageEncoder, videoEncoder, translate, chat, sensitiveContent
+    /// Android's (`Device services.swift`)
+    case audioEncoder, thumbnails, documents, speech, language
     /// The services this device offers. The Mac has no sensitive content detection: Sensitive Content Analysis needs an
     /// entitlement Developer ID can't carry, and without it every file would come back as not sensitive.
     static var available: [Service] {
 #if os(macOS)
-      allCases.filter { $0 != .sensitiveContent }
+      [.imageEncoder, .videoEncoder, .translate, .chat]
+#elseif canImport(PlatformSpeech) && !canImport(AVFoundation)
+      [.imageEncoder, .videoEncoder, .audioEncoder, .thumbnails, .documents, .speech, .language]
 #elseif !canImport(Darwin)
       // Each runs on an Apple framework (ImageIO, AVFoundation, Translation, Foundation Models)
       []
 #else
-      allCases
+      [.imageEncoder, .videoEncoder, .translate, .chat, .sensitiveContent]
 #endif
     }
     var id: String {
@@ -112,6 +124,11 @@ extension AppServices {
       case .translate: return "text/translate"
       case .chat: return "text/llm"
       case .sensitiveContent: return "image/sensitive"
+      case .audioEncoder: return "audio/encode"
+      case .thumbnails: return "video/thumbnail"
+      case .documents: return "pdf/render"
+      case .speech: return "text/speech"
+      case .language: return "text/language"
       }
     }
     init?(id: String) {
@@ -121,6 +138,11 @@ extension AppServices {
       case "text/translate": self = .translate
       case "text/llm": self = .chat
       case "image/sensitive": self = .sensitiveContent
+      case "audio/encode": self = .audioEncoder
+      case "video/thumbnail": self = .thumbnails
+      case "pdf/render": self = .documents
+      case "text/speech": self = .speech
+      case "text/language": self = .language
       default: return nil
       }
     }
@@ -131,6 +153,11 @@ extension AppServices {
       case .sensitiveContent: return "Detect sensitive content"
       case .translate: return "Apple Intelligence Translate"
       case .chat: return "Apple Intelligence Chat"
+      case .audioEncoder: return "Audio encoder"
+      case .thumbnails: return "Video thumbnails"
+      case .documents: return "PDF pages"
+      case .speech: return "Text to speech"
+      case .language: return "Detect language"
       }
     }
     var image: String {
@@ -140,6 +167,11 @@ extension AppServices {
       case .sensitiveContent: return "photo.badge.magnifyingglass"
       case .translate: return "translate"
       case .chat: return "apple.intelligence"
+      case .audioEncoder: return "waveform"
+      case .thumbnails: return "photo.stack"
+      case .documents: return "doc.text.image"
+      case .speech: return "speaker.wave.2"
+      case .language: return "character.bubble"
       }
     }
     var description: String {
@@ -149,6 +181,11 @@ extension AppServices {
       case .sensitiveContent: return "Detect if image or video contains sensitive content"
       case .translate: return "Translate text using on device translation"
       case .chat: return "Chat with apple intelligence on device model"
+      case .audioEncoder: return "Convert sounds to AAC, or take the sound out of videos"
+      case .thumbnails: return "Pictures out of videos, their length and size"
+      case .documents: return "PDF pages as pictures, their number and text"
+      case .speech: return "Read text aloud into a sound file"
+      case .language: return "Find the language a text is written in"
       }
     }
     @MainActor
@@ -159,6 +196,7 @@ extension AppServices {
       case .translate: hub.appServices.translation?.isEnabled
       case .chat: hub.appServices.chat?.isEnabled
       case .sensitiveContent: hub.appServices.sensitiveContent?.isEnabled
+      case .audioEncoder, .thumbnails, .documents, .speech, .language: hub.appServices.device[self]?.isEnabled
       }
     }
     @MainActor
@@ -169,6 +207,7 @@ extension AppServices {
       case .translate: hub.appServices.translation?.isEnabled = enabled
       case .chat: hub.appServices.chat?.isEnabled = enabled
       case .sensitiveContent: hub.appServices.sensitiveContent?.isEnabled = enabled
+      case .audioEncoder, .thumbnails, .documents, .speech, .language: hub.appServices.device[self]?.isEnabled = enabled
       }
     }
     @MainActor
@@ -179,6 +218,7 @@ extension AppServices {
       case .translate: hub.appServices.translation?.isEnabled.toggle()
       case .chat: hub.appServices.chat?.isEnabled.toggle()
       case .sensitiveContent: hub.appServices.sensitiveContent?.isEnabled.toggle()
+      case .audioEncoder, .thumbnails, .documents, .speech, .language: hub.appServices.device[self]?.isEnabled.toggle()
       }
     }
   }

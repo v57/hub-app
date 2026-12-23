@@ -10,7 +10,7 @@ import SwiftUI
 import PlatformPower
 
 struct FarmView: View {
-#if os(iOS)
+#if os(iOS) || os(Android)
   @State var blackOverlay: Bool = true
 #else
   @State var blackOverlay: Bool = false
@@ -36,7 +36,7 @@ struct FarmView: View {
             Text(text).secondary()
           }
         }
-#if os(iOS)
+#if os(iOS) || os(Android)
         HStack {
           VStack(alignment: .leading) {
             Text("Lower brightness")
@@ -125,7 +125,9 @@ struct FarmView: View {
 
 extension View {
   func disableSystemOverlay(_ hidden: Bool) -> some View {
-    #if os(iOS)
+    #if os(Android)
+    statusBarHidden(hidden).persistentSystemOverlays(hidden ? .hidden : .automatic)
+    #elseif os(iOS)
     statusBarHidden(hidden).toolbar(.hidden, for: .navigationBar)
       .toolbar(.hidden, for: .tabBar)
     #else
@@ -158,10 +160,10 @@ extension View {
   
   /// Keeps the device awake while farming
   private var awake: SleepAssertion?
+  /// Android: it goes on while Hub isn't in front
+  private var background: BackgroundRun?
   private var batteryObservation: BatteryObservation?
 #if os(iOS)
-  private var brightness: CGFloat?
-  weak var screen: UIScreen?
   private var farmTracking: Task<Void, Never>?
 #endif
   
@@ -182,26 +184,16 @@ extension View {
   private func preventSleep(enabled: Bool) {
     if enabled {
       if awake == nil { awake = SleepAssertion(.idleSleep, reason: "Hub is farming: running services for your hubs") }
+      background = BackgroundRun(String(localized: "Farming"), detail: String(localized: "Running services for your hubs"), kind: .server)
     } else {
       awake?.release()
       awake = nil
+      background = nil
     }
   }
   
   func lowerBrightness(enabled: Bool) {
-#if os(iOS)
-    if enabled {
-      if lowerBrightness {
-        screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen
-        if let screen {
-          brightness = screen.brightness
-          screen.brightness = 0
-        }
-      }
-    } else if let brightness {
-      screen?.brightness = brightness
-    }
-#endif
+    ScreenBrightness.setLowest(enabled && lowerBrightness)
   }
 }
 
