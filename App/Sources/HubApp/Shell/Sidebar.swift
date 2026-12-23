@@ -489,7 +489,7 @@ private struct StorageTrailing: View {
 private struct LocalHubTrailing: View {
   @State private var local = LocalHub.main
   var body: some View {
-    Text(local.isRunning ? "On" : local.isEnabled ? "Starting" : "Off").kitFont(.caption)
+    Text(local.isRunning ? "On" : local.isEnabled && local.error == nil ? "Starting" : "Off").kitFont(.caption)
   }
 }
 #endif

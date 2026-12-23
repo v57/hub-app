@@ -155,7 +155,16 @@ final class HubNet {
   /// `tunnelProblem` is the traffic watch's: it clears it once the hub answers again
   @ObservationIgnored private var tunnelProblemIsTraffic = false
   private(set) var isSharing = false
-  private(set) var vpn: Device?
+  /// The device whose internet this one uses. Where the hub-net agent runs Hub Network the agent keeps the choice and
+  /// has it back before the hub's list says which device that is: it's known as soon as the list comes.
+  private(set) var vpn: Device? {
+    get {
+      guard let key = agentMembership?.internet?.gatewayKey, agentMembership?.status != .paused else { return usedInternet }
+      return usedInternet?.key == key ? usedInternet : devices.first { $0.key == key }
+    }
+    set { usedInternet = newValue }
+  }
+  private var usedInternet: Device?
   /// Whether this device uses its own internet while the device whose internet it uses can't be reached; otherwise
   /// its traffic waits for that device
   private(set) var fallsBack = HubNet.gatewayFallback
@@ -177,9 +186,8 @@ final class HubNet {
     address = membership.flatMap { membership in
       membership.overlayIpv4.flatMap { $0.isEmpty ? nil : Address(ipv4: $0, ipv6: membership.overlayIpv6 ?? "") }
     }
-    // The device's name comes with the hub's list, which may not be here yet
     vpn = membership?.internet.flatMap { internet in
-      devices.first { $0.key == internet.gatewayKey } ?? (vpn?.key == internet.gatewayKey ? vpn : nil)
+      devices.first { $0.key == internet.gatewayKey } ?? (usedInternet?.key == internet.gatewayKey ? usedInternet : nil)
     }
     if membership == nil {
       sharedTcp = []
