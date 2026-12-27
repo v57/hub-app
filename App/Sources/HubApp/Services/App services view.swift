@@ -56,6 +56,8 @@ extension AppServices {
 #if canImport(PlatformSpeech) && !canImport(AVFoundation)
         DeviceServicePage(service: service)
 #endif
+      case .javascript:
+        JSServicesPage()
       }
     }
   }
@@ -103,16 +105,20 @@ extension AppServices {
     case imageEncoder, videoEncoder, translate, chat, sensitiveContent
     /// Android's (`Device services.swift`)
     case audioEncoder, thumbnails, documents, speech, language
+    /// Written by the user, published on the hub (`JavaScript/JS services.swift`)
+    case javascript
     /// The services this device offers. The Mac has no sensitive content detection: Sensitive Content Analysis needs an
     /// entitlement Developer ID can't carry, and without it every file would come back as not sensitive.
     static var available: [Service] {
 #if os(macOS)
-      [.imageEncoder, .videoEncoder, .translate, .chat]
+      [.imageEncoder, .videoEncoder, .translate, .chat, .javascript]
 #elseif canImport(PlatformSpeech) && !canImport(AVFoundation)
       [.imageEncoder, .videoEncoder, .audioEncoder, .thumbnails, .documents, .speech, .language]
 #elseif !canImport(Darwin)
       // Each runs on an Apple framework (ImageIO, AVFoundation, Translation, Foundation Models)
       []
+#elseif os(iOS)
+      [.imageEncoder, .videoEncoder, .translate, .chat, .sensitiveContent, .javascript]
 #else
       [.imageEncoder, .videoEncoder, .translate, .chat, .sensitiveContent]
 #endif
@@ -129,6 +135,7 @@ extension AppServices {
       case .documents: return "pdf/render"
       case .speech: return "text/speech"
       case .language: return "text/language"
+      case .javascript: return "js"
       }
     }
     init?(id: String) {
@@ -143,6 +150,7 @@ extension AppServices {
       case "pdf/render": self = .documents
       case "text/speech": self = .speech
       case "text/language": self = .language
+      case "js": self = .javascript
       default: return nil
       }
     }
@@ -158,6 +166,7 @@ extension AppServices {
       case .documents: return "PDF pages"
       case .speech: return "Text to speech"
       case .language: return "Detect language"
+      case .javascript: return "JavaScript services"
       }
     }
     var image: String {
@@ -172,6 +181,7 @@ extension AppServices {
       case .documents: return "doc.text.image"
       case .speech: return "speaker.wave.2"
       case .language: return "character.bubble"
+      case .javascript: return "curlybraces"
       }
     }
     var description: String {
@@ -186,6 +196,7 @@ extension AppServices {
       case .documents: return "PDF pages as pictures, their number and text"
       case .speech: return "Read text aloud into a sound file"
       case .language: return "Find the language a text is written in"
+      case .javascript: return "Run services written in JavaScript that are published on the hub"
       }
     }
     @MainActor
@@ -197,6 +208,7 @@ extension AppServices {
       case .chat: hub.appServices.chat?.isEnabled
       case .sensitiveContent: hub.appServices.sensitiveContent?.isEnabled
       case .audioEncoder, .thumbnails, .documents, .speech, .language: hub.appServices.device[self]?.isEnabled
+      case .javascript: hub.appServices.javascript.flatMap { $0.item.isSupported ? $0.isEnabled : nil }
       }
     }
     @MainActor
@@ -208,6 +220,9 @@ extension AppServices {
       case .chat: hub.appServices.chat?.isEnabled = enabled
       case .sensitiveContent: hub.appServices.sensitiveContent?.isEnabled = enabled
       case .audioEncoder, .thumbnails, .documents, .speech, .language: hub.appServices.device[self]?.isEnabled = enabled
+      case .javascript:
+        hub.appServices.javascript?.isEnabled = enabled
+        if enabled { hub.appServices.javascript?.item.turnedOn() }
       }
     }
     @MainActor
@@ -219,6 +234,7 @@ extension AppServices {
       case .chat: hub.appServices.chat?.isEnabled.toggle()
       case .sensitiveContent: hub.appServices.sensitiveContent?.isEnabled.toggle()
       case .audioEncoder, .thumbnails, .documents, .speech, .language: hub.appServices.device[self]?.isEnabled.toggle()
+      case .javascript: set(enabled: !(hub.appServices.javascript?.isEnabled ?? true), hub: hub)
       }
     }
   }

@@ -101,6 +101,9 @@ struct ServicesPage: View {
               .kitFont(.caption)
           }
         }
+        if let services = hub.appServices.javascript?.item, services.isSupported {
+          JSPackages(services: services)
+        }
         if status.services.isEmpty && pending.list.isEmpty {
           if hub.api.isEmpty {
             LoadingCards()

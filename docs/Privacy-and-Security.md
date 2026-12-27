@@ -22,6 +22,10 @@ connect to a hub, run one, or turn on Hub Network.
   over Hub Network, for requests the hub signed. See [Storage](This-Device.md#storage).
 - **Shared Services.** When you turn on **Share with …**, the hub sends this device the work its callers ask for
   (images, videos, text), and this device sends back the results. The work is done on this device.
+- **JavaScript services.** When you turn on their **Share with …**, this device runs code that owners of the hub, and
+  those they allow, publish there, also new versions, without asking again. That code can download from and upload to the
+  addresses in a call’s input and the hosts its `service.json` lists. It has no access to this device’s files, photos or
+  keys, and can’t call the hub. See [JavaScript Services](JavaScript-Services.md#what-keeps-it-safe).
 - **The store’s list.** **Get More** loads the list of apps from GitHub (`raw.githubusercontent.com`), only after you
   choose **Allow**. Hub remembers your answer. **Change Store** loads a list from the address you type. Installing an
   app is done by the hub’s machine, not this device.

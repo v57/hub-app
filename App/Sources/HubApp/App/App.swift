@@ -63,6 +63,17 @@ public struct HubApp: App {
 #endif
   }
   @ViewBuilder private var mainContent: some View {
+#if DEBUG && (os(macOS) || os(iOS))
+    if JSDriver.isRequested {
+      Text("JavaScript check…").task { JSDriver.start() }
+    } else {
+      appContent
+    }
+#else
+    appContent
+#endif
+  }
+  @ViewBuilder private var appContent: some View {
     root.modifier(TranslationModifier())
       .onOpenURL { url in
         if !PairingRouter.main.open(url) {
@@ -122,6 +133,9 @@ public struct HubApp: App {
 #if os(macOS)
 class AppDelegate: NSObject, NSApplicationDelegate {
   private var wake: Task<Void, Never>?
+  /// A window closed, not only the pages of JavaScript services (`WebHost`), which come and go in panels: AppKit asks
+  /// about quitting after those too, also in a Hub that was started without a window
+  private var closedWindow = false
 
   func applicationWillFinishLaunching(_ notification: Notification) {
 #if DEBUG
@@ -134,6 +148,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    NotificationCenter.default.addObserver(self, selector: #selector(windowCloses), name: NSWindow.willCloseNotification, object: nil)
+#if DEBUG
+    if JSDriver.isRequested { return JSDriver.start() }
+#endif
     wake = Task { @MainActor in
       for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification) {
         for hub in Hubs.main.list {
@@ -143,7 +161,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 
-  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+  @objc private func windowCloses(_ notification: Notification) { if !(notification.object is NSPanel) { closedWindow = true } }
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { closedWindow }
   func applicationDidBecomeActive(_ notification: Notification) {
     EventDelayManager.main.animate = true
   }

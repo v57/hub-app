@@ -32,6 +32,10 @@ An API’s status is **Online**, **Needs approval** (it waits for an owner to al
 
 A new hub shows **No Services on …**. Choose **Open Launcher** to install one, or run your own.
 
+**JavaScript services** above the list shows the services written in JavaScript that are published on this hub, when
+there are any: name, revision and who published each. **Remove…** takes one away from the hub and its devices. See
+[JavaScript Services](JavaScript-Services.md).
+
 ### An API’s details
 
 Select an API to see:

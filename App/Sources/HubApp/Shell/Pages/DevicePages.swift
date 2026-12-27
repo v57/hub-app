@@ -221,6 +221,9 @@ struct SharedServicesPage: View {
                 }
               }
             }
+            if !connected.isEmpty, service == .javascript, !connected.contains(where: { service.isEnabled(hub: $0) != nil }) {
+              Text("Needs a hub with a newer server.").kitFont(.caption).padding(8)
+            }
             if connected.isEmpty {
               Text("Connect to a hub to share it.").kitFont(.caption).padding(8)
             }
@@ -229,7 +232,7 @@ struct SharedServicesPage: View {
           } meta: {
             Text(service.description).lineLimit(2)
           } accessory: {
-            Button("Try It") { trying = service }.buttonStyle(.kit).controlSize(.small)
+            Button(service == .javascript ? "Show" : "Try It") { trying = service }.buttonStyle(.kit).controlSize(.small)
           }
         }
       }
@@ -263,6 +266,7 @@ extension AppServices.Service: Identifiable {
     case .chat: "Apple Intelligence Chat"
     case .audioEncoder: String(localized: "Audio encoder")
     case .thumbnails: String(localized: "Video thumbnails")
+    case .javascript: String(localized: "JavaScript services")
     case .documents: String(localized: "PDF pages")
     case .speech: String(localized: "Text to speech")
     case .language: String(localized: "Detect language")

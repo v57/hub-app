@@ -13,7 +13,7 @@ internet, and turn an old iPhone, iPad or Mac into a security camera.
 - **iPhone and iPad** (iOS 17 or later): every feature, plus **Browse Through My Own Internet**, **Detect sensitive
   content** and the camera screen. A hub that an iPhone or iPad runs pauses when Hub leaves the screen.
 - **Linux** (an early build): the app runs on a Linux desktop. Hub Network works through the hub-net service there.
-  Using another device’s internet, the security camera, This Device’s **Storage**, sharing **Shared Services**, the
+  Using another device’s internet, the security camera, This Device’s **Storage**, sharing **Shared Services** (JavaScript services too), the
   iCloud switch and the Apple Intelligence services aren’t available on Linux.
 
 Hub doesn’t run on Windows or Android yet.
@@ -23,6 +23,7 @@ Hub doesn’t run on Windows or Android yet.
 - [Getting Started](Getting-Started.md): connect to your first hub, pair with a new one, or run one on this device.
 - [Hubs](Hubs.md): the sidebar, All Hubs, a hub’s menu and what its states mean.
 - [Services and Apps](Services-and-Apps.md): the Overview, Services and Apps pages, and the load balancer.
+- [JavaScript Services](JavaScript-Services.md): write a service in JavaScript and run it on all your devices.
 - [Files](Files.md): connect storage to a hub, then browse, upload and delete files.
 - [Launcher](Launcher.md): start, stop, configure and update the apps a hub runs, and get more from the store.
 - [Devices and Access](Devices-and-Access.md): approve devices, grant access, permission groups and Lockdown.

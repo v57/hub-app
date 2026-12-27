@@ -266,6 +266,7 @@ class AppServices {
   var image: Status<HubService.Group>?
   var sensitiveContent: Status<HubService.Group>?
   var translation: Status<TranslationGroups>?
+  var javascript: Status<JSServices>?
   /// The services only `Device services.swift` has
   var device: [Service: Status<HubService.Group>] = [:]
   private var enabled: Set<Service> = [] {
@@ -315,6 +316,11 @@ class AppServices {
     for (service, create) in list {
       device[service] = Status(services: self, service: service) { create(hub.service.group(enabled: $0)) } update: { $0.isEnabled = $1 }
     }
+#endif
+#if os(macOS) || os(iOS)
+    javascript = Status(services: self, service: .javascript) {
+      JSServices(hub: hub, isEnabled: $0)
+    } update: { $0.isEnabled = $1 }
 #endif
 #if os(iOS) || os(visionOS)
     sensitiveContent = Status(services: self, service: .sensitiveContent) {

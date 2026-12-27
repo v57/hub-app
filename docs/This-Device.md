@@ -53,6 +53,8 @@ and chat with an on-device model. **Shared Services** shows a card per service:
 - **Apple Intelligence Translate**: translates text on this device. Needs iOS 18 or macOS 15 or later.
 - **Apple Intelligence Chat**: chats with Apple Intelligence’s on-device model. Needs iOS 26 or macOS 26 or later, on
   a device with Apple Intelligence.
+- **JavaScript services**: runs the services you write in JavaScript and publish on the hub. Mac, iPhone and iPad. See
+  [JavaScript Services](JavaScript-Services.md).
 
 Each card has a **Share with …** switch for every hub you’re connected to. Turn it on, and the hub lists the service’s
 APIs with this device as a provider. Turn it off to stop. With no hub connected, the card says **Connect to a hub to
@@ -71,6 +73,8 @@ Choose **Try It** on a card. On iPhone it opens as a page; on iPad and the Mac, 
 - **Translate**: pick the two languages, type in **Text to translate**. **Switch** swaps them, **Refresh** checks the
   languages again. A language downloads the first time you use it.
 - **Chat**: type a message and choose **Send**. There’s no chat history.
+
+**JavaScript services** has **Show** instead: what’s published on each of your hubs, and whether this device runs it.
 
 On a system that’s too old for a service, its page says **Service not available**.
 
