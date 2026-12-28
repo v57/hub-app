@@ -239,6 +239,12 @@ enum JSDriver {
         await hub.files.write('page/index.html', input.html);
         const page = await hub.web.open('page/index.html?a=1', { width: 320, height: 240, scale: 2, ready: () => window.ready });
         const search = await page.run(() => location.search);
+        const missing = await hub.web.open('page/other.html').then(() => 'opened', e => e.message);
+        // As in a film's zoomed phone: an iPhone made such text smaller after a while
+        const size = await page.run(async () => {
+          const zoomed = document.createElement('p'); zoomed.style.cssText = 'zoom:2.4;font-size:14px;width:380px;position:absolute;top:300px'; zoomed.textContent = 'Text that stays as large as its page says. '.repeat(4); document.body.append(zoomed);
+          await new Promise(r => setTimeout(r, 1500)); const { fontSize } = getComputedStyle(zoomed); zoomed.remove(); return fontSize;
+        });
         await page.run(x => window.at(x), 160);
         await page.snapshot('shot.png');
         const seen = [];
@@ -249,11 +255,11 @@ enum JSDriver {
         const errors = (await page.errors()).length;
         await page.close();
         for (const f of ['shot.png', 'v.mov', 'small.jpg']) await hub.upload(f, input.to + '/' + f, {});
-        return [search, seen.at(-1), errors];
+        return [search, seen.at(-1), errors, missing, size];
         """
       let base = server.url("/put/web").absoluteString
       let answer = try await post(body(code), ["html": .string(html), "to": .string(base)], hosts: ["127.0.0.1:\(server.port)"])
-      try equal(answer, ["?a=1", 10, 1])
+      try equal(answer, ["?a=1", 10, 1, "no file page/other.html", "14px"])
       let shot = try Picture(server.files["/put/web/shot.png"])
       try equal([shot.width, shot.height], [640, 480])
       for (x, colour) in [(100, [255, 255, 255]), (500, [255, 0, 0])] {

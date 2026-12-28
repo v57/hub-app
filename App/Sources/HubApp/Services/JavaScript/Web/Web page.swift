@@ -53,12 +53,17 @@ final class WebPage: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     web = WKWebView(frame: CGRect(origin: .zero, size: size), configuration: configuration)
     super.init()
     web.navigationDelegate = self
-    missing = { [weak self] in self?.failed("no file \($0)") }
+    missing = { [weak self] in
+      self?.failed("no file \($0)")
+      self?.missed.insert($0)
+    }
     configuration.userContentController.add(WeakMessages(self), name: "failed")
     configuration.userContentController.addUserScript(WKUserScript(source: """
       addEventListener('error', e => webkit.messageHandlers.failed.postMessage(e.error?.stack ? e.message + '\\n' + e.error.stack : e.message + ' ' + e.filename + ':' + e.lineno));
       addEventListener('unhandledrejection', e => webkit.messageHandlers.failed.postMessage('unhandled: ' + (e.reason?.message ?? e.reason)));
       """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    // An iPhone sizes text to its screen a few seconds after a page opened (14 px became 10 in the middle of a film)
+    configuration.userContentController.addUserScript(WKUserScript(source: "document.documentElement?.style.setProperty('-webkit-text-size-adjust', '100%')", injectionTime: .atDocumentStart, forMainFrameOnly: false))
     try WebHost.add(web)
     root.frame = CGRect(origin: .zero, size: size)
     root.backgroundColor = CGColor(gray: 0, alpha: 1)
@@ -90,6 +95,7 @@ final class WebPage: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     isGone = true
     WebKitPrivate.gone(web)
   }
+  private var missed = Set<String>()
   private func failed(_ text: String) { if errors.count < 100 { errors.append(String(text.prefix(4000))) } }
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { failed("\(message.body)") }
   func webViewWebContentProcessDidTerminate(_ web: WKWebView) { gone() }
@@ -123,6 +129,8 @@ final class WebPage: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     while ContinuousClock.now < deadline {
       try await Task.sleep(for: .milliseconds(50))
       guard !isGone else { throw HubError.unavailable("The page crashed, or ran out of memory") }
+      let name = String(url.path.dropFirst())
+      if missed.contains(name) || missed.contains(name + "/index.html") || missed.contains(name + "index.html") { throw HubError("no file \(name)") }
       if (try? await call(test)) as? Bool == true {
         try await call("await document.fonts.ready")
         try await zoom(scale)
