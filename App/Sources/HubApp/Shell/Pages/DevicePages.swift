@@ -57,6 +57,9 @@ struct DeviceSettingsPage: View {
       VStack(spacing: KitMetrics.gutter) {
 #if canImport(VaultUI) && canImport(Darwin)
         VaultICloudCard()
+        KitInterfaceSettings()
+#else
+        KitInterfaceSettings(isShared: false)
 #endif
         ForEach(hubs.list) { hub in
           HubKeysSection(hub: hub)

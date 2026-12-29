@@ -15,6 +15,9 @@ import HubService
 import VaultHub
 import VaultKit
 import Observation
+#if canImport(VaultUI)
+import VaultUI
+#endif
 
 @MainActor
 enum AppVault {
@@ -31,6 +34,9 @@ enum AppVault {
     let vault = Vault.shared
     guard vault.store != nil else { return }
     vault.startSync()
+#if canImport(VaultUI)
+    VaultInterface.follow(vault)
+#endif
     let directory = HubDirectory(vault: vault)
     self.directory = directory
     directory.start()
