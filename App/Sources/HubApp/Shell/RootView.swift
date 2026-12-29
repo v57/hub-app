@@ -54,6 +54,7 @@ struct RootView: View {
       }
       .kitSidebarToggle(columnVisibility: $columnVisibility)
     }
+    .kitPageHue(navigator.route?.hue)
     .environment(shell)
     .kitSheet(item: $shell.sheet) { sheet in
       switch sheet {
@@ -172,6 +173,7 @@ struct DetailView: View {
       HubPagesList(opening: target.page).hub(hub).id(hub.id)
     } else {
       pages(route)
+        .kitPageChange(route)
     }
   }
 

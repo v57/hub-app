@@ -51,6 +51,17 @@ enum HubPage: String, Hashable, CaseIterable, Sendable {
     case .network: "network"
     }
   }
+  /// The colour of its title's tile; nil for a gray one
+  var titleHue: Hue? {
+    switch self {
+    case .services, .files, .devices, .lockdown: .blue
+    case .apps: .purple
+    case .cameras: .indigo
+    case .requests, .permissions: .orange
+    case .connections, .network: .teal
+    case .overview, .launcher: nil
+    }
+  }
   /// The sidebar card the page is in
   var group: Group {
     switch self {
@@ -67,6 +78,16 @@ enum HubPage: String, Hashable, CaseIterable, Sendable {
 /// What this device offers without a hub (the sidebar's This Mac card)
 enum DevicePage: String, Hashable, Sendable {
   case localHub, sharedServices, farm, settings, storage
+
+  /// The colour of its title's tile; nil for a gray one
+  var titleHue: Hue? {
+    switch self {
+    case .farm: .green
+    case .sharedServices: .purple
+    case .storage: .teal
+    case .localHub, .settings: nil
+    }
+  }
 }
 
 /// The window's selection: the sidebar selects it, and pages open each other through it.
@@ -78,6 +99,17 @@ enum Route: Hashable, Sendable {
   /// A service app, opened under its hub's Apps
   case app(Hub.ID, path: String)
   case device(DevicePage)
+
+  /// The page's colour, its title's: the light behind it and the sidebar's selection
+  @MainActor var hue: Hue? {
+    switch self {
+    case .hub(let id, .overview), .hubHome(let id): Hubs.main.list.first { $0.id == id }?.hue
+    case .hub(_, let page): page.titleHue
+    case .app: .purple
+    case .device(let page): page.titleHue
+    case .allHubs: nil
+    }
+  }
 
   var hubID: Hub.ID? {
     switch self {
