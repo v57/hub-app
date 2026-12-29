@@ -200,7 +200,7 @@ struct HubCard: View {
       Image(systemName: "wifi").foregroundStyle(Hue.orange.text)
         // Only while the window is in front: the endless effect drew the whole window again every frame (about 60%
         // of the main thread with the demo's connecting hub), and went on after the page was left.
-        .symbolEffect(.variableColor.iterative.dimInactiveLayers.reversing, options: .repeating, isActive: windowIsActive)
+        .symbolEffect(.variableColor.iterative.dimInactiveLayers.reversing, options: .repeating, isActive: windowIsActive && KitInterface.shared.animates)
         .padding(6).background(Hue.orange.soft(), in: .rect(cornerRadius: KitMetrics.radiusSmall))
     case .offline, .refused:
       Button("More", systemImage: "ellipsis") { showsMenu = true }
